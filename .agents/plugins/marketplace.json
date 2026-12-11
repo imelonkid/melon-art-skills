@@ -6,8 +6,8 @@
   "plugins": [
     {
       "name": "melon-art-skills",
-      "version": "0.2.0",
-      "description": "Reusable AI creative studio skills for AI video production, image asset generation, 2.5D relighting, and Live2D layer splitting.",
+      "version": "0.3.0",
+      "description": "Reusable AI creative skills for AI video production, image asset generation, 2.5D relighting, Live2D layer splitting, and componentized exhibit publishing.",
       "source": {
         "source": "local",
         "path": "./"

@@ -1,6 +1,6 @@
 ---
 name: ai-video-studio
-description: 基于 Google AI 多模态生态（gemini-api CLI + 交互式生图/生视频通道 + 本地 FFmpeg）的通用 AI 影片生产工作流，内置独立视频项目目录隔离、分层预算熔断（Hard Stop）、云端资产生产与视频预处理脚本以及本地渲染闭环。适用于策划剧本分镜、制作任意题材的 AI 短片、宣传片、动画或分镜样片，以及控制生图/生视频/配音/配乐成本。不用于独立单图或三视图资产制作（改用 ai-image-studio）、2.5D 实时重打光（改用 ai-relight-studio）或 Live2D 角色拆件（改用 ai-live2d-studio）。
+description: 基于 Google AI 多模态生态（gemini-api CLI + 交互式生图/生视频通道 + 本地 FFmpeg）的通用 AI 影片生产工作流，内置独立视频项目目录隔离、分层预算熔断（Hard Stop）、云端资产生产与视频预处理脚本以及本地渲染闭环。适用于策划剧本分镜、制作任意题材的 AI 短片、宣传片、动画或分镜样片，以及控制生图/生视频/配音/配乐成本。不用于独立单图或三视图资产制作（改用 ai-image-studio）、2.5D 实时重打光（改用 ai-relight-studio）、Live2D 角色拆件（改用 ai-live2d-studio）或将作品组件化上架展馆（改用 exhibit-publish）。
 ---
 
 # ai-video-studio（通用 AI 影片生产工作流）

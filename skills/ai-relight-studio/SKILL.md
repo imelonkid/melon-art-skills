@@ -1,6 +1,6 @@
 ---
 name: ai-relight-studio
-description: 2.5D 实时重打光与动态阴影工作流：从单张柔和漫射底图（Albedo）出发，1:1 像素对齐提取深度图（Depth）与切线空间法线图（Normal），并生成内置 64 步屏幕空间光线步进 + IGN 抗锯齿抖动、法线 X/Y 轴向翻转校验、4 通道切换与 1:1 拉帘比对台的 WebGL 交互页。适用于制作网页互动提灯/点光源打光展品、场景光影预演或 2.5D 立体浮雕阴影实验。不用于独立单图生成（改用 ai-image-studio）、多镜头影片生产（改用 ai-video-studio）或 Live2D 角色拆件（改用 ai-live2d-studio）。
+description: 2.5D 实时重打光与动态阴影工作流：从单张柔和漫射底图（Albedo）出发，1:1 像素对齐提取深度图（Depth）与切线空间法线图（Normal），并生成内置 64 步屏幕空间光线步进 + IGN 抗锯齿抖动、法线 X/Y 轴向翻转校验、4 通道切换与 1:1 拉帘比对台的 WebGL 交互页。适用于制作网页互动提灯/点光源打光展品、场景光影预演或 2.5D 立体浮雕阴影实验。不用于独立单图生成（改用 ai-image-studio）、多镜头影片生产（改用 ai-video-studio）、Live2D 角色拆件（改用 ai-live2d-studio）或将作品组件化上架展馆（改用 exhibit-publish）。
 ---
 
 # ai-relight-studio（2.5D 实时重打光工作流）

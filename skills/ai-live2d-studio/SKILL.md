@@ -1,6 +1,6 @@
 ---
 name: ai-live2d-studio
-description: 基于感知先验（Stage 0 白模/11色语义分割/深度/法线）与单跳绿幕（#00FF00）抠图拆件的 Live2D 角色分层与 Cubism 分组 PSD 生产工作流，内置独立项目目录隔离、15 层标准版与 31 层 Pro 版 Prompt 模板、四角落自适应绿幕抠图与去绿溢色（De-spill）、脸部肤色锚定对齐及三联图 QA 审计（Silhouette IoU 与 MAE）。适用于将 2D 角色立绘拆分为可直接导入 Live2D Cubism 绑骨的透明部件图层与分组 PSD。不用于独立单图生成（改用 ai-image-studio）、多镜头动态影片（改用 ai-video-studio）或 2.5D 实时重打光（改用 ai-relight-studio）。
+description: 基于感知先验（Stage 0 白模/11色语义分割/深度/法线）与单跳绿幕（#00FF00）抠图拆件的 Live2D 角色分层与 Cubism 分组 PSD 生产工作流，内置独立项目目录隔离、15 层标准版与 31 层 Pro 版 Prompt 模板、四角落自适应绿幕抠图与去绿溢色（De-spill）、脸部肤色锚定对齐及三联图 QA 审计（Silhouette IoU 与 MAE）。适用于将 2D 角色立绘拆分为可直接导入 Live2D Cubism 绑骨的透明部件图层与分组 PSD。不用于独立单图生成（改用 ai-image-studio）、多镜头动态影片（改用 ai-video-studio）、2.5D 实时重打光（改用 ai-relight-studio）或将作品组件化上架展馆（改用 exhibit-publish）。
 ---
 
 # ai-live2d-studio（Live2D 角色拆件与分组 PSD 工作流）
