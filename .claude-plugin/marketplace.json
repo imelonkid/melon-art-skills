@@ -1,0 +1,18 @@
+{
+  "name": "melon-art-skills",
+  "owner": {
+    "name": "imelonkid"
+  },
+  "metadata": {
+    "description": "Reusable AI creative studio skills for AI video production, image asset generation, 2.5D relighting, and Live2D layer splitting.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "melon-art-skills",
+      "description": "Reusable AI creative studio skills for AI video production, image asset generation, 2.5D relighting, and Live2D layer splitting.",
+      "version": "0.1.0",
+      "source": "./"
+    }
+  ]
+}

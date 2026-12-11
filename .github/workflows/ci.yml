@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: 清单校验、单元测试与敏感信息扫描
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: 单元测试与脚本语法校验
+        run: |
+          python3 -m unittest discover -s tests -v
+          bash -n install.sh
+          bash -n scripts/scan-secrets.sh
+          bash -n .githooks/pre-commit
+      - name: 敏感信息扫描
+        run: bash scripts/scan-secrets.sh
+      - name: gitleaks 密钥扫描
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

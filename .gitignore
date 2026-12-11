@@ -1,0 +1,17 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+.env
+.env.*
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.key
+*.pem
+*.p12
+*.p8
+*.log

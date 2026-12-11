@@ -1,0 +1,20 @@
+{
+  "name": "melon-art-skills",
+  "version": "0.1.0",
+  "description": "Reusable AI creative studio skills for AI video production, image asset generation, 2.5D relighting, and Live2D layer splitting.",
+  "author": {
+    "name": "imelonkid"
+  },
+  "skills": "./skills",
+  "repository": "https://github.com/imelonkid/melon-art-skills",
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "codex",
+    "ai-video",
+    "ai-image",
+    "ffmpeg",
+    "live2d",
+    "webgl"
+  ]
+}
