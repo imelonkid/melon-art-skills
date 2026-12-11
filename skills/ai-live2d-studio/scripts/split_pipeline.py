@@ -542,8 +542,8 @@ def run_watch(
     key_softness: float = 0.16,
     force_chroma: bool = False,
 ) -> None:
-    _require_imaging()
     Observer, FileSystemEventHandler = _require_watchdog()
+    _require_imaging()
     paths.ensure_dirs()
 
     class RawLayerHandler(FileSystemEventHandler):  # type: ignore[misc,valid-type]
