@@ -1,0 +1,300 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = ROOT / "skills" / "exhibit-publish" / "scripts" / "exhibit_audit.py"
+
+
+def run_cli(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), *args],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def create_valid_exhibit_project(base: Path) -> Path:
+    """Create a minimal clean Vue 3 + Three.js exhibit fixture."""
+    (base / "public" / "book" / "pages").mkdir(parents=True)
+    (base / "public" / "book" / "cutouts").mkdir(parents=True)
+    (base / "assets-source" / "raw").mkdir(parents=True)
+    (base / "src" / "components").mkdir(parents=True)
+    (base / "src" / "engine").mkdir(parents=True)
+    (base / "src" / "styles").mkdir(parents=True)
+
+    (base / "public" / "book" / "pages" / "cover.webp").write_bytes(b"RIFFxxxxWEBP")
+    (base / "public" / "book" / "cutouts" / "bridge.webp").write_bytes(b"RIFFyyyyWEBP")
+    (base / "public" / "book" / "unused.png").write_bytes(b"unreferenced")
+    (base / "assets-source" / "raw" / "master.png").write_bytes(b"raw-source-art")
+
+    manifest = {
+        "version": 1,
+        "id": "demo-scroll",
+        "title": "Demo Scroll",
+        "subtitle": "Interactive 3D demo",
+        "cover": {
+            "id": "cover",
+            "page": {"webp": "pages/cover.webp"},
+        },
+        "spreads": [
+            {
+                "id": "spread_01",
+                "cutouts": [
+                    {"id": "bridge", "webp": "cutouts/bridge.webp"},
+                ],
+            }
+        ],
+    }
+    (base / "public" / "book" / "manifest.json").write_text(
+        json.dumps(manifest, indent=2),
+        encoding="utf-8",
+    )
+
+    (base / "vite.config.ts").write_text(
+        "import { defineConfig } from 'vite';\nexport default defineConfig({ base: './' });\n",
+        encoding="utf-8",
+    )
+
+    (base / "src" / "engine" / "BookScene.ts").write_text(
+        "import * as THREE from 'three';\n"
+        "export class BookScene {\n"
+        "  private renderer = new THREE.WebGLRenderer();\n"
+        "  dispose() { this.renderer.dispose(); }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+
+    (base / "src" / "components" / "ScrollStage.vue").write_text(
+        "<script setup lang='ts'>\n"
+        "import { onBeforeUnmount } from 'vue';\n"
+        "import { BookScene } from '../engine/BookScene';\n"
+        "const props = withDefaults(defineProps<{ assetBaseUrl?: string }>(), { assetBaseUrl: './book' });\n"
+        "let scene: BookScene | null = null;\n"
+        "onBeforeUnmount(() => { scene?.dispose(); });\n"
+        "</script>\n"
+        "<template><div class='stage'>{{ props.assetBaseUrl }}</div></template>\n",
+        encoding="utf-8",
+    )
+
+    (base / "src" / "styles" / "main.css").write_text(
+        ".stage { width: 100%; height: 100%; position: relative; }\n",
+        encoding="utf-8",
+    )
+    return base
+
+
+class TestExhibitPublishAudit(unittest.TestCase):
+    def test_audit_passes_clean_project(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = create_valid_exhibit_project(Path(td) / "demo-scroll")
+            proc = run_cli("audit", "--src", str(proj), "--json")
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            report = json.loads(proc.stdout)
+            self.assertEqual(report["status"], "pass")
+            self.assertEqual(report["manifest"], "public/book/manifest.json")
+            self.assertEqual(report["components"], ["src/components/ScrollStage.vue"])
+            self.assertEqual(report["stats"]["referenced_assets"], 2)
+            self.assertEqual(report["stats"]["missing_assets"], 0)
+            self.assertTrue(report["checks"]["asset_base_url_injectable"])
+            self.assertTrue(report["checks"]["lifecycle_cleanup_ready"])
+            self.assertTrue(report["checks"]["zero_leaks_or_personal_paths"])
+            self.assertEqual(report["warnings"], [])
+            self.assertEqual(report["errors"], [])
+
+    def test_audit_fails_on_missing_manifest_asset(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = create_valid_exhibit_project(Path(td) / "demo-missing")
+            (proj / "public" / "book" / "cutouts" / "bridge.webp").unlink()
+            proc = run_cli("audit", "--src", str(proj), "--json")
+            self.assertEqual(proc.returncode, 2)
+            report = json.loads(proc.stdout)
+            self.assertEqual(report["status"], "fail")
+            self.assertFalse(report["checks"]["assets_complete"])
+            self.assertEqual(report["stats"]["missing_assets"], 1)
+
+    def test_audit_fails_on_missing_asset_base_url(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = create_valid_exhibit_project(Path(td) / "demo-nobase")
+            (proj / "src" / "components" / "ScrollStage.vue").write_text(
+                "<script setup lang='ts'>\n"
+                "import { onBeforeUnmount } from 'vue';\n"
+                "onBeforeUnmount(() => { /* cleanup */ });\n"
+                "</script>\n"
+                "<template><div class='stage'>fixed</div></template>\n",
+                encoding="utf-8",
+            )
+            proc = run_cli("audit", "--src", str(proj), "--json")
+            self.assertEqual(proc.returncode, 2)
+            report = json.loads(proc.stdout)
+            self.assertFalse(report["checks"]["asset_base_url_injectable"])
+
+    def test_audit_fails_on_missing_webgl_cleanup(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = create_valid_exhibit_project(Path(td) / "demo-noleakfix")
+            (proj / "src" / "engine" / "BookScene.ts").write_text(
+                "import * as THREE from 'three';\n"
+                "export const renderer = new THREE.WebGLRenderer();\n",
+                encoding="utf-8",
+            )
+            (proj / "src" / "components" / "ScrollStage.vue").write_text(
+                "<script setup lang='ts'>\n"
+                "defineProps<{ assetBaseUrl?: string }>();\n"
+                "</script>\n"
+                "<template><div /></template>\n",
+                encoding="utf-8",
+            )
+            proc = run_cli("audit", "--src", str(proj), "--json")
+            self.assertEqual(proc.returncode, 2)
+            report = json.loads(proc.stdout)
+            self.assertFalse(report["checks"]["lifecycle_cleanup_ready"])
+
+    def test_audit_fails_on_personal_path_and_secret(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = create_valid_exhibit_project(Path(td) / "demo-leak")
+            fake_path = "/" + "Users" + "/alice/secret/project"
+            fake_key = "AI" + "za" + "AbCdEfGhIjKlMnOpQrStUvWx"
+            (proj / "README.md").write_text(
+                f"Local dir: {fake_path}\nKey: {fake_key}\n",
+                encoding="utf-8",
+            )
+            proc = run_cli("audit", "--src", str(proj), "--json")
+            self.assertEqual(proc.returncode, 2)
+            report = json.loads(proc.stdout)
+            self.assertFalse(report["checks"]["zero_leaks_or_personal_paths"])
+            self.assertTrue(any("personal path or secret" in e for e in report["errors"]))
+
+    def test_audit_warns_on_viewport_lock_and_oversized_asset(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = create_valid_exhibit_project(Path(td) / "demo-warn")
+            (proj / "src" / "styles" / "main.css").write_text(
+                ".stage { width: 100vw; height: 100vh; }\n",
+                encoding="utf-8",
+            )
+            (proj / "public" / "book" / "pages" / "cover.webp").write_bytes(b"0" * 16000)
+            proc = run_cli("audit", "--src", str(proj), "--max-asset-mb", "0.01", "--json")
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            report = json.loads(proc.stdout)
+            self.assertEqual(report["status"], "pass")
+            self.assertTrue(any("100vw/100vh" in w for w in report["warnings"]))
+            self.assertTrue(any("Oversized runtime asset" in w for w in report["warnings"]))
+
+    def test_audit_fails_on_missing_src_dir(self) -> None:
+        proc = run_cli("audit", "--src", "/nonexistent/exhibit/dir")
+        self.assertEqual(proc.returncode, 2)
+
+
+class TestExhibitPublishScaffoldAndBundle(unittest.TestCase):
+    def test_scaffold_manifest_generates_clean_exhibit_json(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = create_valid_exhibit_project(Path(td) / "demo-scroll")
+            out_file = proj / "exhibit.json"
+            proc = run_cli(
+                "scaffold-manifest",
+                "--src",
+                str(proj),
+                "--id",
+                "bianjing-dream",
+                "--title",
+                "汴京遗梦",
+                "--category",
+                "3d",
+                "--out",
+                str(out_file),
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            data = json.loads(out_file.read_text(encoding="utf-8"))
+            self.assertEqual(data["id"], "bianjing-dream")
+            self.assertEqual(data["title"], "汴京遗梦")
+            self.assertEqual(data["category"], "3d")
+            self.assertEqual(data["entry"]["component"], "ScrollStage")
+            self.assertEqual(data["entry"]["componentPath"], "src/components/ScrollStage.vue")
+            self.assertEqual(data["entry"]["defaultAssetBaseUrl"], "./book")
+            self.assertEqual(data["media"]["cover"], "pages/cover.webp")
+            self.assertEqual(data["media"]["assetCount"], 2)
+            self.assertTrue(data["capabilities"]["webgl"])
+            self.assertNotIn(str(proj), out_file.read_text(encoding="utf-8"))
+
+    def test_scaffold_manifest_rejects_invalid_slug(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = create_valid_exhibit_project(Path(td) / "demo-scroll")
+            proc = run_cli(
+                "scaffold-manifest",
+                "--src",
+                str(proj),
+                "--id",
+                "Bad Slug!",
+                "--title",
+                "Test",
+                "--out",
+                "-",
+            )
+            self.assertEqual(proc.returncode, 2)
+
+    def test_stage_bundle_copies_only_referenced_runtime_assets(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = create_valid_exhibit_project(Path(td) / "demo-scroll")
+            bundle_dir = Path(td) / "bundle"
+            proc = run_cli(
+                "stage-bundle",
+                "--src",
+                str(proj),
+                "--manifest",
+                "public/book/manifest.json",
+                "--out",
+                str(bundle_dir),
+                "--json",
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            report = json.loads(proc.stdout)
+            self.assertEqual(report["fileCount"], 3)
+            self.assertTrue((bundle_dir / "manifest.json").is_file())
+            self.assertTrue((bundle_dir / "pages" / "cover.webp").is_file())
+            self.assertTrue((bundle_dir / "cutouts" / "bridge.webp").is_file())
+            self.assertTrue((bundle_dir / "bundle-report.json").is_file())
+            # Unreferenced runtime file and raw source art must NOT be bundled
+            self.assertFalse((bundle_dir / "unused.png").exists())
+            self.assertFalse((bundle_dir / "assets-source").exists())
+            # No personal absolute paths inside bundle-report.json
+            report_text = (bundle_dir / "bundle-report.json").read_text(encoding="utf-8")
+            self.assertNotIn(str(proj), report_text)
+
+    def test_stage_bundle_rejects_missing_asset_and_path_traversal(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = create_valid_exhibit_project(Path(td) / "demo-bad")
+            (proj / "public" / "book" / "pages" / "cover.webp").unlink()
+            proc = run_cli(
+                "stage-bundle",
+                "--src",
+                str(proj),
+                "--manifest",
+                "public/book/manifest.json",
+                "--out",
+                str(Path(td) / "out1"),
+            )
+            self.assertEqual(proc.returncode, 2)
+
+            # Now write a path traversal into manifest.json
+            bad_manifest = {"cover": "../../assets-source/raw/master.png"}
+            (proj / "public" / "book" / "manifest.json").write_text(
+                json.dumps(bad_manifest),
+                encoding="utf-8",
+            )
+            proc2 = run_cli(
+                "stage-bundle",
+                "--src",
+                str(proj),
+                "--manifest",
+                "public/book/manifest.json",
+                "--out",
+                str(Path(td) / "out2"),
+            )
+            self.assertEqual(proc2.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,6 +1,6 @@
 ---
 name: ai-image-studio
-description: 通用 AI 静态视觉资产生产工作流，适用于独立单图创作、角色定妆照与三视图（Turnaround Sheet）、品牌吉祥物与透明底图标/Favicon 套装、视觉圣经（Style Bible）维护、硬遮罩局部重绘（Inpainting）以及多端 WebP/缩略图批量导出。不用于多镜头动态影片剪辑与音画渲染（改用 ai-video-studio）、2.5D 实时交互重打光（改用 ai-relight-studio）或 Live2D 15/31 层角色拆件（改用 ai-live2d-studio）。
+description: 通用 AI 静态视觉资产生产工作流，适用于独立单图创作、角色定妆照与三视图（Turnaround Sheet）、品牌吉祥物与透明底图标/Favicon 套装、视觉圣经（Style Bible）维护、硬遮罩局部重绘（Inpainting）以及多端 WebP/缩略图批量导出。不用于多镜头动态影片剪辑与音画渲染（改用 ai-video-studio）、2.5D 实时交互重打光（改用 ai-relight-studio）、Live2D 15/31 层角色拆件（改用 ai-live2d-studio）或将作品组件化上架展馆（改用 exhibit-publish）。
 ---
 
 # ai-image-studio（通用 AI 视觉资产与多图一致性工作流）

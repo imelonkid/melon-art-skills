@@ -2,12 +2,12 @@
 
 [English](README.md) | **简体中文**
 
-[![Skills](https://img.shields.io/badge/Studio_Skills-4_Ready-2c7a5b?style=flat-square)](#已上线-skills-清单)
+[![Skills](https://img.shields.io/badge/Skills-5_Ready-2c7a5b?style=flat-square)](#已上线-skills-清单)
 [![Platforms](https://img.shields.io/badge/Platforms-6_Agents-c97b18?style=flat-square)](#安装)
 [![Core](https://img.shields.io/badge/Core-Python_3_Stdlib_%2B_FFmpeg-4a5568?style=flat-square)](#依赖说明)
 [![License](https://img.shields.io/badge/License-MIT-6e6354?style=flat-square)](#license)
 
-面向 AI 视觉与多媒体创作的通用 Agent Skills 工具箱。采用「**一个交付形态一个 `*-studio` Skill**」的模块化设计，内置独立项目目录隔离、视觉圣经锚定、人工审片卡点与分层预算硬熔断机制；一份 `skills/` 兼容 **Antigravity、Claude Code、Cursor、OpenAI Codex、Vercel skills CLI 与 Context7 CLI** 六端即装即用。
+面向 AI 视觉与多媒体创作及展馆上架的通用 Agent Skills 工具箱。采用**按交付职责解耦**的模块化设计（4 套 `ai-*-studio` 创作工作坊 + `exhibit-publish` 展品组件化上架工作流），内置独立项目目录隔离、视觉圣经锚定、人工审片卡点与分层预算硬熔断机制；一份 `skills/` 兼容 **Antigravity、Claude Code、Cursor、OpenAI Codex、Vercel skills CLI 与 Context7 CLI** 六端即装即用。
 
 ---
 
@@ -84,6 +84,7 @@
 | [`ai-image-studio`](skills/ai-image-studio/SKILL.md) | 通用 AI 静态视觉资产工作流（单图、角色三视图、透明吉祥物、图标组） | 4 套预设模板、Style Bible 与 Prompt 批量编译、透明通道棋盘格联系表（`contact_sheet.html`）、多端 WebP 与 Favicon 套装导出 | ✅ 已可用 |
 | [`ai-relight-studio`](skills/ai-relight-studio/SKILL.md) | 2.5D 实时重打光工作流（单图几何通道提取 + WebGL 动态阴影交互） | 柔和漫射 Albedo → 1:1 对齐 Depth / Normal 提示词编排、64-step 屏幕空间光线步进 + IGN 抗锯齿抖动、X/Y 法线翻转、1:1 拉帘比对与 `--inline` 离线单 HTML 打包 | ✅ 已可用 |
 | [`ai-live2d-studio`](skills/ai-live2d-studio/SKILL.md) | Live2D 角色拆件与分组 PSD 流水线（支持导入 Cubism 绑骨） | Stage 0 白模/11 色语义分割先验、`standard`（15 层）/ `pro`（31 层）Prompt 模板、四角落自适应 `#00FF00` 绿幕抠图与 De-spill、肤色锚定、分组 PSD 导出与 IoU/MAE 三联 QA 审计 | ✅ 已可用 |
+| [`exhibit-publish`](skills/exhibit-publish/SKILL.md) | 通用 AI 展品组件化封装与展馆上架工作流（3D / 2.5D / Live2D / 多媒体作品） | `exhibit_audit.py` 组件契约体检（`assetBaseUrl` 注入、`manifest.json` 断链检查、WebGL/音频 `dispose()` 生命周期与零敏感扫描）、`scaffold-manifest`（`exhibit.json`）及 `stage-bundle` 纯运行时媒体包与 SHA-256 报告 | ✅ 已可用 |
 
 ---
 
@@ -126,7 +127,7 @@ git clone https://github.com/imelonkid/melon-art-skills.git ~/Workspace/melon-ar
 
 ## 依赖说明
 
-- **基础运行环境**：`python3`（四个工作流的项目初始化、Prompt 编译、审片/审图/重打光 HTML 构建与状态查询均为纯标准库，零额外 pip 依赖）；`ai-video-studio` 的本地渲染与视频预处理需 `ffmpeg` / `ffprobe`。
+- **基础运行环境**：`python3`（五个技能的项目初始化、Prompt 编译、审片/审图/重打光 HTML 构建、展品契约体检/打包与状态查询均为纯标准库，零额外 pip 依赖）；`ai-video-studio` 的本地渲染与视频预处理需 `ffmpeg` / `ffprobe`。
 - **图像处理与 PSD 导出（按需安装）**：`pip install pillow numpy psd-tools watchdog` — `ai-live2d-studio` 的绿幕抠图、合成与 QA 审计需 `pillow` + `numpy`（分组 `.psd` 导出需 `psd-tools`，实时目录监听需 `watchdog`）；`ai-image-studio` 的 `favicon` 打包与 `webp` 导出支持 `pillow`（`webp` 亦可自动回退至本机 `cwebp` 或 `ffmpeg`）。
 - **云端自动化生产（可选）**：仅在启用 `ai-video-studio` 通道 B（Tier 2）时需要 `gemini-api` CLI 与对应 API Key；凭据须由本机环境变量或系统 Keychain 管理，严禁写入任何项目文件或仓库。
 

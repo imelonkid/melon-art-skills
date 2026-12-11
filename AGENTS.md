@@ -8,7 +8,7 @@
 
 - **本项目负责**：通用 AI 视觉与多媒体创作 Agent Skills（`skills/`）、配套可执行脚本、多平台插件清单、本地安装脚本与敏感信息扫描。
 - **本项目不负责**：工程与运维基线技能（→ `melon-skills`）；作品陈列站点与站点专属 OSS 上传脚本（→ `mk-banana-cook`）；运维事实与主机坐标（→ `melon-ops`）；可复用流水线（→ `melon-ci`）；门户（→ `melon-portal`）。
-- **契约**：所有 skill 对外暴露的名称（`ai-*-studio`）、脚本退出码契约（`0` 成功 / `1` 运行失败 / `2` 预算拦截或参数错误 / `3` 鉴权或依赖缺失）与多平台 manifest 版本号；改名或破坏性改动同步更新文档与单测。
+- **契约**：所有 skill 对外暴露的名称（创作工作坊类 `ai-<领域>-studio`、发布/策展/上架类动词短语如 `exhibit-publish`）、脚本退出码契约（`0` 成功 / `1` 运行失败 / `2` 预算拦截或参数错误 / `3` 鉴权或依赖缺失）与多平台 manifest 版本号；改名或破坏性改动同步更新文档与单测。
 
 ## 仓库结构
 
@@ -39,7 +39,7 @@ docs/MAINTAINING.md         维护者检查清单（不在 README.md 中引用�
 
 ## 二、写 Skill 的约定
 
-- 统一采用 `ai-<领域>-studio` 命名，按交付物职责解耦，不把无关工作流塞进同一个 Skill。
+- 按交付物职责解耦，不把无关工作流塞进同一个 Skill：创作工作坊类沿用 `ai-<领域>-studio` 命名（如 `ai-image-studio`、`ai-video-studio`、`ai-relight-studio`、`ai-live2d-studio`），发布/策展/上架类按动词短语命名（如 `exhibit-publish`）。
 - `description` 写清触发条件，并在末尾写明**负向边界路由**（如「不用于……，改用 `...`」），防止多 Skill 误触发。
 - `SKILL.md` 顶部使用 `> [!IMPORTANT]` 固化最高优先级红线。
 - 涉及云端计费调用的脚本必须先过预算门禁（`quota_guard.py`）且所有报错经脱敏函数处理，严禁泄露环境变量中的 Key。
