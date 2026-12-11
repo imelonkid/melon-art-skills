@@ -74,8 +74,24 @@ class TestMultiPlatformManifests(unittest.TestCase):
         )
         self.assertTrue(skill_dirs, "skills/ 目录不能为空")
 
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertNotIn("docs/MAINTAINING.md", readme, "公开 README.md 禁止引用内部 docs/MAINTAINING.md")
+        readme_en_path = ROOT / "README.md"
+        readme_zh_path = ROOT / "README.zh-CN.md"
+        self.assertTrue(readme_en_path.is_file(), "缺少默认英文 README.md")
+        self.assertTrue(readme_zh_path.is_file(), "缺少简体中文 README.zh-CN.md")
+
+        readme_en = readme_en_path.read_text(encoding="utf-8")
+        readme_zh = readme_zh_path.read_text(encoding="utf-8")
+
+        self.assertIn("(README.zh-CN.md)", readme_en, "README.md 顶部缺少指向 README.zh-CN.md 的语言切换链接")
+        self.assertIn("(README.md)", readme_zh, "README.zh-CN.md 顶部缺少指向 README.md 的语言切换链接")
+
+        self.assertIn("assets/video-pipeline-pulse.svg", readme_en, "README.md 缺少英文流程图引用")
+        self.assertIn("assets/video-pipeline-pulse.zh-CN.svg", readme_zh, "README.zh-CN.md 缺少中文流程图引用")
+        self.assertTrue((ROOT / "assets" / "video-pipeline-pulse.svg").is_file(), "缺少英文流程图 SVG")
+        self.assertTrue((ROOT / "assets" / "video-pipeline-pulse.zh-CN.svg").is_file(), "缺少中文流程图 SVG")
+
+        for label, content in (("README.md", readme_en), ("README.zh-CN.md", readme_zh)):
+            self.assertNotIn("docs/MAINTAINING.md", content, f"公开 {label} 禁止引用内部 docs/MAINTAINING.md")
 
         for name in skill_dirs:
             skill_md = ROOT / "skills" / name / "SKILL.md"
@@ -94,7 +110,8 @@ class TestMultiPlatformManifests(unittest.TestCase):
                 head_text,
                 f"{skill_md.relative_to(ROOT)} 顶部缺少 > [!IMPORTANT] 强护栏区块",
             )
-            self.assertIn(f"skills/{name}/SKILL.md", readme, f"README.md 缺少 {name} 链接")
+            self.assertIn(f"skills/{name}/SKILL.md", readme_en, f"README.md 缺少 {name} 链接")
+            self.assertIn(f"skills/{name}/SKILL.md", readme_zh, f"README.zh-CN.md 缺少 {name} 链接")
 
 
 if __name__ == "__main__":
