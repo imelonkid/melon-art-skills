@@ -1,0 +1,566 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 710" width="1200" height="710" role="img" aria-labelledby="svg-title svg-desc">
+  <title id="svg-title">ai-video-studio 完整 AI 视频生成双通道电子脉冲流程图</title>
+  <desc id="svg-desc">展示从 Phase 0/1 导演立项与分镜编排，经免费交互订阅通道（通道 A）与 API 收费自动化通道（通道 B，含 quota_guard 硬熔断门禁），汇流至 prep_video 预处理、build_preview 审片返工回路与本地 FFmpeg 渲染的完整流水线。</desc>
+
+  <defs>
+    <!-- Subtle warm editorial dot grid -->
+    <pattern id="dot-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1" fill="#e5dec9"/>
+    </pattern>
+
+    <!-- Soft warm card shadow -->
+    <filter id="card-shadow" x="-6%" y="-6%" width="114%" height="118%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#221e19" flood-opacity="0.06"/>
+    </filter>
+
+    <!-- Electronic pulse glow filters -->
+    <filter id="glow-green" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="3.2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="glow-amber" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="3.2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="glow-red" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="3.4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Arrowhead markers -->
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#4a5568"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2c7a5b"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#c97b18"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#c23b3b"/>
+    </marker>
+    <marker id="arrow-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#8b5a2b"/>
+    </marker>
+
+    <!-- Named signal paths for electronic pulse animation -->
+    <!-- Full Channel A (Free/Interactive) Journey: Phase 0 -> Phase 1 -> Fork -> A1 -> A2 -> C1 -> C2 -> C3 -->
+    <path id="pulse-path-a" fill="none"
+          d="M 138 198 L 138 344 L 282 344 L 282 186 Q 282 178 290 178 L 1036 178 L 1036 436"/>
+
+    <!-- Full Channel B (Paid API) Main Video Journey: Phase 1 -> Fork -> Guard -> Video Worker -> Bus -> C1 -> C2 -> C3 -->
+    <path id="pulse-path-b-video" fill="none"
+          d="M 248 344 L 282 344 L 282 372 Q 282 380 290 380 L 548 380 L 548 421 Q 548 429 556 429 L 874 429 Q 882 429 882 421 L 882 212 Q 882 204 890 204 L 1036 204 L 1036 436"/>
+
+    <!-- Channel B Image Worker Branch -->
+    <path id="pulse-path-b-image" fill="none"
+          d="M 526 380 L 548 380 L 548 345 Q 548 337 556 337 L 920 337"/>
+
+    <!-- Channel B Audio Worker Branch -->
+    <path id="pulse-path-b-audio" fill="none"
+          d="M 526 380 L 548 380 L 548 513 Q 548 521 556 521 L 874 521 Q 882 521 882 513 L 882 346 Q 882 338 890 338 L 920 338"/>
+
+    <!-- Hard Stop Alert Path -->
+    <path id="pulse-path-hardstop" fill="none"
+          d="M 425 452 L 425 486"/>
+
+    <!-- Director Review & Partial Rework Feedback Loop -->
+    <path id="pulse-path-rework" fill="none"
+          d="M 1152 338 L 1176 338 Q 1184 338 1184 346 L 1184 618 Q 1184 626 1176 626 L 272 626 Q 264 626 264 618 L 264 352 Q 264 344 272 344 L 280 344"/>
+  </defs>
+
+  <style>
+    .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", "Segoe UI", sans-serif; }
+    .mono { font-family: "SF Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; }
+    .title { font-size: 19px; font-weight: 700; fill: #221e19; }
+    .subtitle { font-size: 11.5px; fill: #6e6354; }
+    .lane-title { font-size: 12.5px; font-weight: 700; }
+    .card-title { font-size: 13px; font-weight: 700; fill: #221e19; }
+    .card-code { font-size: 11.5px; font-weight: 600; fill: #221e19; }
+    .card-text { font-size: 11px; fill: #52493d; }
+    .card-muted { font-size: 10px; fill: #7a6f60; }
+    .pill-text { font-size: 10px; font-weight: 700; letter-spacing: 0.3px; }
+    .wire-label { font-size: 10px; font-weight: 600; }
+    .legend-text { font-size: 10.5px; font-weight: 600; fill: #3f382e; }
+  </style>
+
+  <!-- Canvas Background -->
+  <rect x="2" y="2" width="1196" height="706" rx="16" fill="#faf8f3" stroke="#e2dac8" stroke-width="2"/>
+  <rect x="10" y="10" width="1180" height="690" rx="12" fill="url(#dot-grid)"/>
+
+  <!-- Header Section -->
+  <text x="32" y="42" class="sans title">ai-video-studio · 完整 AI 视频生成双通道流程图</text>
+  <text x="32" y="62" class="sans subtitle">Director-in-the-Loop Dual-Channel Pipeline · 免费交互试错 &amp; API 硬熔断自动化 · 本地 FFmpeg 零成本闭环</text>
+  <line x1="32" y1="78" x2="1168" y2="78" stroke="#e4dccb" stroke-width="1"/>
+
+  <!-- Legend Strip (Top Right) -->
+  <g transform="translate(658, 25)">
+    <rect x="0" y="0" width="510" height="36" rx="18" fill="#ffffff" stroke="#e2dac8" stroke-width="1"/>
+    <circle cx="20" cy="18" r="5" fill="#2c7a5b"/>
+    <text x="30" y="22" class="sans legend-text">通道 A · 免费/订阅</text>
+
+    <circle cx="144" cy="18" r="5" fill="#c97b18"/>
+    <text x="154" y="22" class="sans legend-text">通道 B · API 自动化</text>
+
+    <circle cx="282" cy="18" r="5" fill="#4a5568"/>
+    <text x="292" y="22" class="sans legend-text">Tier 0 本地零成本</text>
+
+    <circle cx="406" cy="18" r="5" fill="#c23b3b"/>
+    <text x="416" y="22" class="sans legend-text">预算硬熔断</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- LANE CONTAINERS (Middle Dual Channels + Right Convergence Column)     -->
+  <!-- ===================================================================== -->
+
+  <!-- Channel A Container: Free / Interactive Subscription -->
+  <g>
+    <rect x="306" y="96" width="552" height="142" rx="12" fill="#eef8f3" stroke="#8ecbb1" stroke-width="1.5"/>
+    <rect x="320" y="106" width="194" height="22" rx="11" fill="#2c7a5b"/>
+    <text x="417" y="121" text-anchor="middle" class="sans pill-text" fill="#ffffff">通道 A · 免费 / 交互式订阅通道</text>
+    <rect x="668" y="106" width="174" height="22" rx="11" fill="#d9f0e5" stroke="#8ecbb1" stroke-width="1"/>
+    <text x="755" y="121" text-anchor="middle" class="sans pill-text" fill="#1e5c43">$0 API 额外计费 · Tier 1</text>
+  </g>
+
+  <!-- Channel B Container: Paid Automated API -->
+  <g>
+    <rect x="306" y="260" width="552" height="316" rx="12" fill="#fdf6ec" stroke="#e4b778" stroke-width="1.5"/>
+    <rect x="320" y="270" width="294" height="22" rx="11" fill="#a95c3a"/>
+    <text x="467" y="285" text-anchor="middle" class="sans pill-text" fill="#ffffff">通道 B · API 收费自动化通道（gemini-api CLI）</text>
+    <rect x="684" y="270" width="158" height="22" rx="11" fill="#f8e6cb" stroke="#e4b778" stroke-width="1"/>
+    <text x="763" y="285" text-anchor="middle" class="sans pill-text" fill="#8c4c12">api_usd 台账 · Tier 2</text>
+  </g>
+
+  <!-- Right Column Container: Convergence & Local FFmpeg Loop -->
+  <g>
+    <rect x="906" y="96" width="262" height="480" rx="12" fill="#f3f5f8" stroke="#b8c4d4" stroke-width="1.5"/>
+    <rect x="920" y="106" width="234" height="22" rx="11" fill="#4a5568"/>
+    <text x="1037" y="121" text-anchor="middle" class="sans pill-text" fill="#ffffff">汇流 · 审片与本地 FFmpeg 渲染（Tier 0）</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- STATIC CIRCUIT TRACKS + ANIMATED DASHED ENERGY TRACES                 -->
+  <!-- ===================================================================== -->
+
+  <!-- Phase 0 -> Phase 1 -->
+  <path d="M 138 198 L 138 224" fill="none" stroke="#b8c4d4" stroke-width="2.6"/>
+  <path d="M 138 198 L 138 224" fill="none" stroke="#4a5568" stroke-width="2" stroke-dasharray="5 7" marker-end="url(#arrow-slate)">
+    <animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.1s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- Phase 1 -> Fork Hub -->
+  <path d="M 248 344 L 282 344" fill="none" stroke="#b8c4d4" stroke-width="2.6"/>
+  <path d="M 248 344 L 282 344" fill="none" stroke="#4a5568" stroke-width="2" stroke-dasharray="6 8">
+    <animate attributeName="stroke-dashoffset" from="28" to="0" dur="1.2s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- Fork Hub -> Channel A1 (Emerald) -->
+  <path d="M 282 344 L 282 186 Q 282 178 290 178 L 320 178" fill="none" stroke="#a6dec5" stroke-width="2.8"/>
+  <path d="M 282 344 L 282 186 Q 282 178 290 178 L 320 178" fill="none" stroke="#2c7a5b" stroke-width="2" stroke-dasharray="7 9" marker-end="url(#arrow-green)">
+    <animate attributeName="stroke-dashoffset" from="32" to="0" dur="1.2s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- Channel A1 -> Channel A2 -->
+  <path d="M 588 178 L 620 178" fill="none" stroke="#a6dec5" stroke-width="2.8"/>
+  <path d="M 588 178 L 620 178" fill="none" stroke="#2c7a5b" stroke-width="2" stroke-dasharray="6 8" marker-end="url(#arrow-green)">
+    <animate attributeName="stroke-dashoffset" from="28" to="0" dur="1.1s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- Channel A2 -> C1 (direct straight green trace at y=178) -->
+  <path d="M 842 178 L 916 178" fill="none" stroke="#a6dec5" stroke-width="2.8"/>
+  <path d="M 842 178 L 916 178" fill="none" stroke="#2c7a5b" stroke-width="2" stroke-dasharray="7 9" marker-end="url(#arrow-green)">
+    <animate attributeName="stroke-dashoffset" from="32" to="0" dur="1.2s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- Fork Hub -> Channel B Guard (Amber) -->
+  <path d="M 282 344 L 282 372 Q 282 380 290 380 L 320 380" fill="none" stroke="#f0c88d" stroke-width="2.8"/>
+  <path d="M 282 344 L 282 372 Q 282 380 290 380 L 320 380" fill="none" stroke="#c97b18" stroke-width="2" stroke-dasharray="7 9" marker-end="url(#arrow-amber)">
+    <animate attributeName="stroke-dashoffset" from="32" to="0" dur="1.2s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- Guard -> Hard Stop (Crimson) -->
+  <path d="M 425 452 L 425 484" fill="none" stroke="#f1b4b4" stroke-width="2.8"/>
+  <path d="M 425 452 L 425 484" fill="none" stroke="#c23b3b" stroke-width="2" stroke-dasharray="5 6" marker-end="url(#arrow-red)">
+    <animate attributeName="stroke-dashoffset" from="22" to="0" dur="0.9s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- Guard -> 3 Parallel Model Workers (Fan-out at x=548) -->
+  <path d="M 526 380 L 548 380 L 548 345 Q 548 337 556 337 L 570 337" fill="none" stroke="#f0c88d" stroke-width="2.6"/>
+  <path d="M 526 380 L 548 380 L 548 345 Q 548 337 556 337 L 570 337" fill="none" stroke="#c97b18" stroke-width="1.9" stroke-dasharray="6 8" marker-end="url(#arrow-amber)">
+    <animate attributeName="stroke-dashoffset" from="28" to="0" dur="1.15s" repeatCount="indefinite"/>
+  </path>
+
+  <path d="M 526 380 L 548 380 L 548 421 Q 548 429 556 429 L 570 429" fill="none" stroke="#f0c88d" stroke-width="2.6"/>
+  <path d="M 526 380 L 548 380 L 548 421 Q 548 429 556 429 L 570 429" fill="none" stroke="#c97b18" stroke-width="1.9" stroke-dasharray="6 8" marker-end="url(#arrow-amber)">
+    <animate attributeName="stroke-dashoffset" from="28" to="0" dur="1.15s" repeatCount="indefinite"/>
+  </path>
+
+  <path d="M 526 380 L 548 380 L 548 513 Q 548 521 556 521 L 570 521" fill="none" stroke="#f0c88d" stroke-width="2.6"/>
+  <path d="M 526 380 L 548 380 L 548 513 Q 548 521 556 521 L 570 521" fill="none" stroke="#c97b18" stroke-width="1.9" stroke-dasharray="6 8" marker-end="url(#arrow-amber)">
+    <animate attributeName="stroke-dashoffset" from="28" to="0" dur="1.15s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- Channel B Workers -> Vertical Convergence Bus (x=882) -> Column 3 -->
+  <!-- Bus spine -->
+  <path d="M 882 204 L 882 521" fill="none" stroke="#e4d6c0" stroke-width="2.6"/>
+  <!-- Worker B2a -> Bus -> C2 -->
+  <path d="M 842 337 L 916 337" fill="none" stroke="#f0c88d" stroke-width="2.6"/>
+  <path d="M 842 337 L 916 337" fill="none" stroke="#c97b18" stroke-width="1.9" stroke-dasharray="6 8" marker-end="url(#arrow-amber)">
+    <animate attributeName="stroke-dashoffset" from="28" to="0" dur="1.15s" repeatCount="indefinite"/>
+  </path>
+  <!-- Worker B2b -> Bus -> Up to C1 (prep_video at y=204) -->
+  <path d="M 842 429 L 874 429 Q 882 429 882 421 L 882 212 Q 882 204 890 204 L 916 204" fill="none" stroke="#f0c88d" stroke-width="2.6"/>
+  <path d="M 842 429 L 874 429 Q 882 429 882 421 L 882 212 Q 882 204 890 204 L 916 204" fill="none" stroke="#c97b18" stroke-width="1.9" stroke-dasharray="7 9" marker-end="url(#arrow-amber)">
+    <animate attributeName="stroke-dashoffset" from="32" to="0" dur="1.25s" repeatCount="indefinite"/>
+  </path>
+  <!-- Worker B2c -> Bus -> Up to C2 (preview) -->
+  <path d="M 842 521 L 874 521 Q 882 521 882 513 L 882 346 Q 882 338 890 338 L 916 338" fill="none" stroke="#f0c88d" stroke-width="2.6"/>
+  <path d="M 842 521 L 874 521 Q 882 521 882 513 L 882 346 Q 882 338 890 338 L 916 338" fill="none" stroke="#c97b18" stroke-width="1.9" stroke-dasharray="7 9" marker-end="url(#arrow-amber)">
+    <animate attributeName="stroke-dashoffset" from="32" to="0" dur="1.25s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- Column 3 Internal: C1 -> C2 -> C3 -->
+  <path d="M 1036 242 L 1036 270" fill="none" stroke="#b8c4d4" stroke-width="2.6"/>
+  <path d="M 1036 242 L 1036 270" fill="none" stroke="#4a5568" stroke-width="2" stroke-dasharray="5 7" marker-end="url(#arrow-slate)">
+    <animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.0s" repeatCount="indefinite"/>
+  </path>
+
+  <path d="M 1036 400 L 1036 428" fill="none" stroke="#b8c4d4" stroke-width="2.6"/>
+  <path d="M 1036 400 L 1036 428" fill="none" stroke="#4a5568" stroke-width="2" stroke-dasharray="5 7" marker-end="url(#arrow-slate)">
+    <animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.0s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- Director Review -> Partial Rework Feedback Loop (Bottom Rail) -->
+  <path d="M 1152 338 L 1176 338 Q 1184 338 1184 346 L 1184 618 Q 1184 626 1176 626 L 272 626 Q 264 626 264 618 L 264 352 Q 264 344 272 344 L 276 344"
+        fill="none" stroke="#e4cfa8" stroke-width="2.6"/>
+  <path d="M 1152 338 L 1176 338 Q 1184 338 1184 346 L 1184 618 Q 1184 626 1176 626 L 272 626 Q 264 626 264 618 L 264 352 Q 264 344 272 344 L 276 344"
+        fill="none" stroke="#8b5a2b" stroke-width="1.8" stroke-dasharray="8 10" marker-end="url(#arrow-loop)">
+    <animate attributeName="stroke-dashoffset" from="36" to="0" dur="1.4s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- ===================================================================== -->
+  <!-- ANIMATED ELECTRONIC PULSE ORBS (SMIL animateMotion, behind cards)     -->
+  <!-- ===================================================================== -->
+
+  <!-- Channel A Emerald Pulses (2 staggered orbs, fade in/out cleanly, zero static origin artifact) -->
+  <g filter="url(#glow-green)">
+    <circle r="4.8" fill="#10b981" opacity="0">
+      <animateMotion dur="5.2s" repeatCount="indefinite" begin="0s">
+        <mpath href="#pulse-path-a" xlink:href="#pulse-path-a"/>
+      </animateMotion>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.04;0.94;1" dur="5.2s" begin="0s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="2" fill="#ffffff" opacity="0">
+      <animateMotion dur="5.2s" repeatCount="indefinite" begin="0s">
+        <mpath href="#pulse-path-a" xlink:href="#pulse-path-a"/>
+      </animateMotion>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.04;0.94;1" dur="5.2s" begin="0s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+  <g filter="url(#glow-green)">
+    <circle r="4.4" fill="#34d399" opacity="0">
+      <animateMotion dur="5.2s" repeatCount="indefinite" begin="-2.6s">
+        <mpath href="#pulse-path-a" xlink:href="#pulse-path-a"/>
+      </animateMotion>
+      <animate attributeName="opacity" values="0;0.92;0.92;0" keyTimes="0;0.04;0.94;1" dur="5.2s" begin="-2.6s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="1.8" fill="#ffffff" opacity="0">
+      <animateMotion dur="5.2s" repeatCount="indefinite" begin="-2.6s">
+        <mpath href="#pulse-path-a" xlink:href="#pulse-path-a"/>
+      </animateMotion>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.04;0.94;1" dur="5.2s" begin="-2.6s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Channel B Amber Pulses: Main Video Spine (2 staggered orbs) -->
+  <g filter="url(#glow-amber)">
+    <circle r="4.8" fill="#f59e0b" opacity="0">
+      <animateMotion dur="5.8s" repeatCount="indefinite" begin="-0.6s">
+        <mpath href="#pulse-path-b-video" xlink:href="#pulse-path-b-video"/>
+      </animateMotion>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.04;0.94;1" dur="5.8s" begin="-0.6s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="2" fill="#ffffff" opacity="0">
+      <animateMotion dur="5.8s" repeatCount="indefinite" begin="-0.6s">
+        <mpath href="#pulse-path-b-video" xlink:href="#pulse-path-b-video"/>
+      </animateMotion>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.04;0.94;1" dur="5.8s" begin="-0.6s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+  <g filter="url(#glow-amber)">
+    <circle r="4.4" fill="#ea580c" opacity="0">
+      <animateMotion dur="5.8s" repeatCount="indefinite" begin="-3.5s">
+        <mpath href="#pulse-path-b-video" xlink:href="#pulse-path-b-video"/>
+      </animateMotion>
+      <animate attributeName="opacity" values="0;0.92;0.92;0" keyTimes="0;0.04;0.94;1" dur="5.8s" begin="-3.5s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="1.8" fill="#ffffff" opacity="0">
+      <animateMotion dur="5.8s" repeatCount="indefinite" begin="-3.5s">
+        <mpath href="#pulse-path-b-video" xlink:href="#pulse-path-b-video"/>
+      </animateMotion>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.04;0.94;1" dur="5.8s" begin="-3.5s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Channel B Image & Audio Parallel Branch Pulses -->
+  <g filter="url(#glow-amber)">
+    <circle r="4.2" fill="#f59e0b" opacity="0">
+      <animateMotion dur="3.4s" repeatCount="indefinite" begin="-1.1s">
+        <mpath href="#pulse-path-b-image" xlink:href="#pulse-path-b-image"/>
+      </animateMotion>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.92;1" dur="3.4s" begin="-1.1s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="1.7" fill="#ffffff" opacity="0">
+      <animateMotion dur="3.4s" repeatCount="indefinite" begin="-1.1s">
+        <mpath href="#pulse-path-b-image" xlink:href="#pulse-path-b-image"/>
+      </animateMotion>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.92;1" dur="3.4s" begin="-1.1s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+  <g filter="url(#glow-amber)">
+    <circle r="4.2" fill="#f59e0b" opacity="0">
+      <animateMotion dur="3.8s" repeatCount="indefinite" begin="-2.0s">
+        <mpath href="#pulse-path-b-audio" xlink:href="#pulse-path-b-audio"/>
+      </animateMotion>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.92;1" dur="3.8s" begin="-2.0s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="1.7" fill="#ffffff" opacity="0">
+      <animateMotion dur="3.8s" repeatCount="indefinite" begin="-2.0s">
+        <mpath href="#pulse-path-b-audio" xlink:href="#pulse-path-b-audio"/>
+      </animateMotion>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.92;1" dur="3.8s" begin="-2.0s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Hard Stop Red Alert Pulse -->
+  <g filter="url(#glow-red)">
+    <circle r="4" fill="#ef4444" opacity="0">
+      <animateMotion dur="1.8s" repeatCount="indefinite" begin="-0.4s">
+        <mpath href="#pulse-path-hardstop" xlink:href="#pulse-path-hardstop"/>
+      </animateMotion>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.88;1" dur="1.8s" begin="-0.4s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="1.6" fill="#ffffff" opacity="0">
+      <animateMotion dur="1.8s" repeatCount="indefinite" begin="-0.4s">
+        <mpath href="#pulse-path-hardstop" xlink:href="#pulse-path-hardstop"/>
+      </animateMotion>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.88;1" dur="1.8s" begin="-0.4s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Director Rework Feedback Loop Pulse -->
+  <g filter="url(#glow-amber)">
+    <circle r="4.4" fill="#d97706" opacity="0">
+      <animateMotion dur="6.2s" repeatCount="indefinite" begin="-1.6s">
+        <mpath href="#pulse-path-rework" xlink:href="#pulse-path-rework"/>
+      </animateMotion>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.04;0.94;1" dur="6.2s" begin="-1.6s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="1.8" fill="#ffffff" opacity="0">
+      <animateMotion dur="6.2s" repeatCount="indefinite" begin="-1.6s">
+        <mpath href="#pulse-path-rework" xlink:href="#pulse-path-rework"/>
+      </animateMotion>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.04;0.94;1" dur="6.2s" begin="-1.6s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Feedback Loop Centered Pill Label -->
+  <g transform="translate(474, 613)">
+    <rect x="0" y="0" width="492" height="26" rx="13" fill="#fff7e6" stroke="#d9a441" stroke-width="1.2"/>
+    <text x="246" y="17" text-anchor="middle" class="sans wire-label" fill="#7a4c10">↺ 局部返工回路：单镜微调 storyboard.json 或 --previous-interaction-id，不动已确认镜头</text>
+  </g>
+
+  <!-- Fork Hub Node -->
+  <g>
+    <circle cx="282" cy="344" r="9" fill="#ffffff" stroke="#4a5568" stroke-width="2.2"/>
+    <circle cx="282" cy="344" r="3.5" fill="#4a5568"/>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- COLUMN 1: PHASE 0 & PHASE 1 + DIRECTORY ISOLATION                     -->
+  <!-- ===================================================================== -->
+
+  <!-- Card 1A: Phase 0 Preflight -->
+  <g filter="url(#card-shadow)">
+    <rect x="28" y="96" width="220" height="102" rx="10" fill="#ffffff" stroke="#b8c4d4" stroke-width="1.4"/>
+    <rect x="40" y="108" width="118" height="19" rx="9.5" fill="#4a5568"/>
+    <text x="99" y="121" text-anchor="middle" class="sans pill-text" fill="#ffffff">PHASE 0 · 环境预检</text>
+    <text x="40" y="146" class="sans card-title">依赖检查与鉴权核对</text>
+    <text x="40" y="166" class="mono card-text">ffmpeg · ffprobe · python3</text>
+    <text x="40" y="184" class="mono card-muted">gemini-api whoami (选填)</text>
+  </g>
+
+  <!-- Card 1B: Phase 1 Director Init & Storyboard -->
+  <g filter="url(#card-shadow)">
+    <rect x="28" y="228" width="220" height="232" rx="10" fill="#ffffff" stroke="#4a5568" stroke-width="1.6"/>
+    <rect x="40" y="240" width="128" height="19" rx="9.5" fill="#221e19"/>
+    <text x="104" y="253" text-anchor="middle" class="sans pill-text" fill="#ffffff">PHASE 1 · 导演立项</text>
+
+    <text x="40" y="278" class="mono card-code">init_project.py</text>
+    <text x="40" y="295" class="sans card-text">独立目录隔离 · 规格与预算建档</text>
+
+    <!-- Nested config chips -->
+    <rect x="40" y="307" width="196" height="32" rx="6" fill="#f7f4ec" stroke="#e2dac8" stroke-width="1"/>
+    <text x="50" y="321" class="mono card-code" style="font-size:10.5px;">storyboard.json</text>
+    <text x="50" y="334" class="sans card-muted">视觉圣经 · 角色锚点 · 分镜脚本</text>
+
+    <rect x="40" y="346" width="196" height="32" rx="6" fill="#f7f4ec" stroke="#e2dac8" stroke-width="1"/>
+    <text x="50" y="360" class="mono card-code" style="font-size:10.5px;">budget.json</text>
+    <text x="50" y="373" class="sans card-muted">api_usd 与订阅积分上限台账</text>
+
+    <rect x="40" y="385" width="196" height="28" rx="6" fill="#f7f4ec" stroke="#e2dac8" stroke-width="1"/>
+    <text x="50" y="403" class="sans card-muted">首版 preview.html 审片看板</text>
+
+    <!-- Human Checkpoint Pill -->
+    <rect x="40" y="422" width="196" height="26" rx="13" fill="#fff7dc" stroke="#d9a441" stroke-width="1.2"/>
+    <text x="138" y="439" text-anchor="middle" class="sans pill-text" fill="#7a5108">⏸ 人工确认分镜与预算上限</text>
+  </g>
+
+  <!-- Card 1C: Project Isolation & Hygiene Note -->
+  <g filter="url(#card-shadow)">
+    <rect x="28" y="484" width="220" height="92" rx="10" fill="#ffffff" stroke="#d9d1c0" stroke-width="1.2" stroke-dasharray="4 3"/>
+    <text x="40" y="505" class="sans card-title" style="font-size:12px;">目录彻底隔离 · 凭据零落盘</text>
+    <text x="40" y="524" class="mono card-muted" style="font-size:9.3px;">assets/{refs,images,videos,audio}</text>
+    <text x="40" y="541" class="mono card-muted" style="font-size:9.3px;">output/v1.mp4 → vN.mp4 (递增)</text>
+    <text x="40" y="560" class="sans card-muted">Skill 目录零污染 · Key 仅留环境变量</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- CHANNEL A CARDS (Free / Interactive Subscription)                     -->
+  <!-- ===================================================================== -->
+
+  <!-- Card A1: Built-in / Web / Subscription Channel -->
+  <g filter="url(#card-shadow)">
+    <rect x="324" y="138" width="264" height="84" rx="9" fill="#ffffff" stroke="#74be9f" stroke-width="1.4"/>
+    <text x="338" y="160" class="sans card-title" fill="#1b543d">内置生图 / 网页端 / 订阅积分通道</text>
+    <text x="338" y="180" class="sans card-text">Google Flow · Gemini 网页端 · 内置工具</text>
+    <text x="338" y="200" class="sans card-muted">适合 ≤ 6 镜灵感试错、手动抽卡与可视化微调</text>
+  </g>
+
+  <!-- Card A2: quota_guard sync -->
+  <g filter="url(#card-shadow)">
+    <rect x="624" y="138" width="218" height="84" rx="9" fill="#ffffff" stroke="#74be9f" stroke-width="1.4"/>
+    <text x="638" y="160" class="mono card-code" fill="#1b543d">quota_guard.py sync</text>
+    <text x="638" y="180" class="sans card-text">记入 subscription_credits 台账</text>
+    <text x="638" y="200" class="sans card-muted">导演核对积分余额 · 物料归档 assets/</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- CHANNEL B CARDS (Paid API Automation + Hard Stop + Parallel Workers)  -->
+  <!-- ===================================================================== -->
+
+  <!-- Card B1: Budget Guard Gate -->
+  <g filter="url(#card-shadow)">
+    <rect x="324" y="304" width="202" height="148" rx="9" fill="#ffffff" stroke="#c97b18" stroke-width="1.6"/>
+    <rect x="336" y="315" width="128" height="19" rx="9.5" fill="#c97b18"/>
+    <text x="400" y="328" text-anchor="middle" class="sans pill-text" fill="#ffffff">强制前置预算门禁</text>
+
+    <text x="336" y="354" class="mono card-code">quota_guard.py check</text>
+    <text x="336" y="373" class="sans card-text">produce.py 执行前强制预检</text>
+    <text x="336" y="391" class="sans card-muted">支持 --dry-run 离线参数核验</text>
+
+    <line x1="336" y1="404" x2="514" y2="404" stroke="#f0e2ce" stroke-width="1"/>
+    <text x="336" y="422" class="mono" style="font-size:10.5px; font-weight:700;" fill="#2c7a5b">✓ exit 0 → 放行并发调用</text>
+    <text x="336" y="439" class="mono" style="font-size:10.5px; font-weight:700;" fill="#c23b3b">✕ exit 2 / 3 → 触发阻断</text>
+  </g>
+
+  <!-- Card B-STOP: Hard Stop Block -->
+  <g filter="url(#card-shadow)">
+    <rect x="324" y="488" width="202" height="74" rx="9" fill="#fdf0f0" stroke="#dc6b6b" stroke-width="1.6"/>
+    <!-- Breathing red alert beacon -->
+    <circle cx="342" cy="508" r="5" fill="#dc2626">
+      <animate attributeName="opacity" values="1;0.35;1" dur="1.4s" repeatCount="indefinite"/>
+    </circle>
+    <text x="354" y="512" class="sans card-title" style="font-size:12.5px;" fill="#a62626">HARD STOP 阻断</text>
+    <text x="336" y="531" class="sans card-text" fill="#7f1d1d">exit 2 超预算 · exit 3 无法核验</text>
+    <text x="336" y="549" class="sans card-muted" fill="#991b1b">保留进度 · 降 360p 或切回通道 A</text>
+  </g>
+
+  <!-- Small label on Fan-out bus -->
+  <rect x="529" y="357" width="38" height="16" rx="4" fill="#fdf6ec" stroke="#e4b778" stroke-width="0.8"/>
+  <text x="548" y="368" text-anchor="middle" class="mono" style="font-size:8.5px; font-weight:700;" fill="#8c4c12">并发</text>
+
+  <!-- Worker B2a: Image Keyframes -->
+  <g filter="url(#card-shadow)">
+    <rect x="574" y="302" width="268" height="72" rx="9" fill="#ffffff" stroke="#e0aa64" stroke-width="1.4"/>
+    <rect x="586" y="311" width="108" height="17" rx="8.5" fill="#fef0d8"/>
+    <text x="640" y="323" text-anchor="middle" class="mono" style="font-size:9.5px; font-weight:700;" fill="#9c5414">Phase 2 · image</text>
+    <text x="586" y="344" class="mono card-code" fill="#221e19">gemini-nano-banana-3</text>
+    <text x="586" y="362" class="sans card-muted">2K-4K 角色定妆照 &amp; 关键帧底图 · 透明/重绘</text>
+  </g>
+
+  <!-- Worker B2b: Dynamic Video -->
+  <g filter="url(#card-shadow)">
+    <rect x="574" y="384" width="268" height="88" rx="9" fill="#ffffff" stroke="#c97b18" stroke-width="1.5"/>
+    <rect x="586" y="393" width="108" height="17" rx="8.5" fill="#fde3bd"/>
+    <text x="640" y="405" text-anchor="middle" class="mono" style="font-size:9.5px; font-weight:700;" fill="#8c440a">Phase 3 · video</text>
+    <text x="586" y="426" class="mono card-code" fill="#221e19">gemini-omni-1.2-flash</text>
+    <text x="586" y="444" class="sans card-text">360p 试拍 → 1080p/4K · 最多 6 图锁角色</text>
+    <text x="586" y="461" class="sans card-muted">首尾帧插值 (3-10s) · 增量续写与多轮微调</text>
+  </g>
+
+  <!-- Worker B2c: TTS + Music -->
+  <g filter="url(#card-shadow)">
+    <rect x="574" y="482" width="268" height="80" rx="9" fill="#ffffff" stroke="#e0aa64" stroke-width="1.4"/>
+    <rect x="586" y="491" width="132" height="17" rx="8.5" fill="#fef0d8"/>
+    <text x="652" y="503" text-anchor="middle" class="mono" style="font-size:9.5px; font-weight:700;" fill="#9c5414">Phase 4 · tts | music</text>
+    <text x="586" y="524" class="mono card-code" style="font-size:11px;" fill="#221e19">gemini-3.8-flash-tts + lyria-3.5</text>
+    <text x="586" y="544" class="sans card-muted">多说话人对话配音 (VO) + 立体声情绪配乐 (BGM)</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- COLUMN 3: CONVERGENCE, REVIEW & LOCAL FFMPEG RENDER                   -->
+  <!-- ===================================================================== -->
+
+  <!-- Card C1: prep_video.py -->
+  <g filter="url(#card-shadow)">
+    <rect x="920" y="138" width="232" height="104" rx="9" fill="#ffffff" stroke="#9aa8bc" stroke-width="1.4"/>
+    <rect x="932" y="148" width="106" height="18" rx="9" fill="#edf1f7"/>
+    <text x="985" y="160" text-anchor="middle" class="sans pill-text" fill="#3a4659">视频规整与剥音</text>
+    <text x="932" y="183" class="mono card-code">prep_video.py</text>
+    <rect x="1032" y="170" width="108" height="18" rx="9" fill="#fdf0f0" stroke="#e59999" stroke-width="0.9"/>
+    <text x="1086" y="182" text-anchor="middle" class="mono" style="font-size:9.5px; font-weight:700;" fill="#a62626">--strip-audio</text>
+    <text x="932" y="205" class="sans card-text">编辑重配音前必先剥离原音轨</text>
+    <text x="932" y="224" class="sans card-muted">统一规整 ≤10s / 720p / 24fps</text>
+  </g>
+
+  <!-- Card C2: build_preview.py -->
+  <g filter="url(#card-shadow)">
+    <rect x="920" y="274" width="232" height="126" rx="9" fill="#ffffff" stroke="#4a5568" stroke-width="1.6"/>
+    <rect x="932" y="284" width="118" height="18" rx="9" fill="#edf1f7"/>
+    <text x="991" y="296" text-anchor="middle" class="sans pill-text" fill="#3a4659">暖米白审片看板</text>
+    <text x="932" y="319" class="mono card-code">build_preview.py</text>
+    <text x="932" y="338" class="sans card-text">生成 preview.html 逐镜审定</text>
+    <text x="932" y="356" class="sans card-muted">核对角色一致性、节奏与音轨</text>
+    <rect x="932" y="366" width="208" height="24" rx="12" fill="#fff7dc" stroke="#d9a441" stroke-width="1.2"/>
+    <text x="1036" y="382" text-anchor="middle" class="sans pill-text" fill="#7a5108">⏸ 导演审片卡点 &amp; 返工决策</text>
+  </g>
+
+  <!-- Card C3: render.py Local FFmpeg -->
+  <g filter="url(#card-shadow)">
+    <rect x="920" y="432" width="232" height="130" rx="9" fill="#ffffff" stroke="#221e19" stroke-width="1.6"/>
+    <rect x="932" y="442" width="140" height="18" rx="9" fill="#221e19"/>
+    <text x="1002" y="454" text-anchor="middle" class="sans pill-text" fill="#ffffff">PHASE 5 · 本地零成本渲染</text>
+    <text x="932" y="477" class="mono card-code">render.py (Local FFmpeg)</text>
+    <text x="932" y="496" class="mono card-text" style="font-size:10.5px;">H.264 (yuv420p) + AAC 192k</text>
+    <text x="932" y="513" class="mono card-muted">-movflags +faststart · 自动混音</text>
+    <rect x="932" y="525" width="208" height="26" rx="7" fill="#2c7a5b"/>
+    <text x="1036" y="542" text-anchor="middle" class="mono" style="font-size:11px; font-weight:700;" fill="#ffffff">▶ output/v1.mp4 → vN.mp4</text>
+  </g>
+
+  <!-- Footer Strip -->
+  <line x1="32" y1="664" x2="1168" y2="664" stroke="#e4dccb" stroke-width="1"/>
+  <text x="600" y="686" text-anchor="middle" class="sans card-muted">
+    分层控费策略：Tier 0 本地编排与 FFmpeg 零成本 · Tier 1 交互订阅按台账试错 · Tier 2 API 前置 quota_guard 硬熔断（先 360p 试拍，确认后再升 1080p/4K）
+  </text>
+</svg>

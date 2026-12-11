@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 710" width="1200" height="710" role="img" aria-labelledby="svg-title svg-desc">
-  <title id="svg-title">ai-video-studio 完整 AI 视频生成双通道电子脉冲流程图</title>
-  <desc id="svg-desc">展示从 Phase 0/1 导演立项与分镜编排，经免费交互订阅通道（通道 A）与 API 收费自动化通道（通道 B，含 quota_guard 硬熔断门禁），汇流至 prep_video 预处理、build_preview 审片返工回路与本地 FFmpeg 渲染的完整流水线。</desc>
+  <title id="svg-title">ai-video-studio End-to-End AI Video Generation Dual-Channel Pulse Pipeline</title>
+  <desc id="svg-desc">End-to-end pipeline from Phase 0/1 Director Setup and Storyboard Planning, branching through Channel A (Free / Interactive Subscription) and Channel B (Paid Automated API with quota_guard Hard Stop), converging into prep_video normalization, build_preview review/rework loop, and local FFmpeg rendering.</desc>
 
   <defs>
     <!-- Subtle warm editorial dot grid -->
@@ -80,16 +80,16 @@
   </defs>
 
   <style>
-    .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", "Segoe UI", sans-serif; }
+    .sans { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
     .mono { font-family: "SF Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; }
     .title { font-size: 19px; font-weight: 700; fill: #221e19; }
-    .subtitle { font-size: 11.5px; fill: #6e6354; }
+    .subtitle { font-size: 11.2px; fill: #6e6354; }
     .lane-title { font-size: 12.5px; font-weight: 700; }
-    .card-title { font-size: 13px; font-weight: 700; fill: #221e19; }
+    .card-title { font-size: 12.5px; font-weight: 700; fill: #221e19; }
     .card-code { font-size: 11.5px; font-weight: 600; fill: #221e19; }
-    .card-text { font-size: 11px; fill: #52493d; }
-    .card-muted { font-size: 10px; fill: #7a6f60; }
-    .pill-text { font-size: 10px; font-weight: 700; letter-spacing: 0.3px; }
+    .card-text { font-size: 10.8px; fill: #52493d; }
+    .card-muted { font-size: 9.8px; fill: #7a6f60; }
+    .pill-text { font-size: 9.8px; font-weight: 700; letter-spacing: 0.3px; }
     .wire-label { font-size: 10px; font-weight: 600; }
     .legend-text { font-size: 10.5px; font-weight: 600; fill: #3f382e; }
   </style>
@@ -99,24 +99,24 @@
   <rect x="10" y="10" width="1180" height="690" rx="12" fill="url(#dot-grid)"/>
 
   <!-- Header Section -->
-  <text x="32" y="42" class="sans title">ai-video-studio · 完整 AI 视频生成双通道流程图</text>
-  <text x="32" y="62" class="sans subtitle">Director-in-the-Loop Dual-Channel Pipeline · 免费交互试错 &amp; API 硬熔断自动化 · 本地 FFmpeg 零成本闭环</text>
+  <text x="32" y="42" class="sans title">ai-video-studio · Dual-Channel AI Video Pipeline</text>
+  <text x="32" y="62" class="sans subtitle">Director-in-the-Loop · Free Interactive Trial &amp; Guarded API Automation · Zero-Cost Local FFmpeg</text>
   <line x1="32" y1="78" x2="1168" y2="78" stroke="#e4dccb" stroke-width="1"/>
 
   <!-- Legend Strip (Top Right) -->
-  <g transform="translate(658, 25)">
-    <rect x="0" y="0" width="510" height="36" rx="18" fill="#ffffff" stroke="#e2dac8" stroke-width="1"/>
+  <g transform="translate(632, 25)">
+    <rect x="0" y="0" width="536" height="36" rx="18" fill="#ffffff" stroke="#e2dac8" stroke-width="1"/>
     <circle cx="20" cy="18" r="5" fill="#2c7a5b"/>
-    <text x="30" y="22" class="sans legend-text">通道 A · 免费/订阅</text>
+    <text x="30" y="22" class="sans legend-text">Ch. A · Free / Sub</text>
 
-    <circle cx="144" cy="18" r="5" fill="#c97b18"/>
-    <text x="154" y="22" class="sans legend-text">通道 B · API 自动化</text>
+    <circle cx="152" cy="18" r="5" fill="#c97b18"/>
+    <text x="162" y="22" class="sans legend-text">Ch. B · Paid API</text>
 
-    <circle cx="282" cy="18" r="5" fill="#4a5568"/>
-    <text x="292" y="22" class="sans legend-text">Tier 0 本地零成本</text>
+    <circle cx="274" cy="18" r="5" fill="#4a5568"/>
+    <text x="284" y="22" class="sans legend-text">Tier 0 · Local Free</text>
 
-    <circle cx="406" cy="18" r="5" fill="#c23b3b"/>
-    <text x="416" y="22" class="sans legend-text">预算硬熔断</text>
+    <circle cx="408" cy="18" r="5" fill="#c23b3b"/>
+    <text x="418" y="22" class="sans legend-text">Budget Hard Stop</text>
   </g>
 
   <!-- ===================================================================== -->
@@ -126,26 +126,26 @@
   <!-- Channel A Container: Free / Interactive Subscription -->
   <g>
     <rect x="306" y="96" width="552" height="142" rx="12" fill="#eef8f3" stroke="#8ecbb1" stroke-width="1.5"/>
-    <rect x="320" y="106" width="194" height="22" rx="11" fill="#2c7a5b"/>
-    <text x="417" y="121" text-anchor="middle" class="sans pill-text" fill="#ffffff">通道 A · 免费 / 交互式订阅通道</text>
-    <rect x="668" y="106" width="174" height="22" rx="11" fill="#d9f0e5" stroke="#8ecbb1" stroke-width="1"/>
-    <text x="755" y="121" text-anchor="middle" class="sans pill-text" fill="#1e5c43">$0 API 额外计费 · Tier 1</text>
+    <rect x="320" y="106" width="246" height="22" rx="11" fill="#2c7a5b"/>
+    <text x="443" y="121" text-anchor="middle" class="sans pill-text" fill="#ffffff">CHANNEL A · FREE / INTERACTIVE SUB</text>
+    <rect x="652" y="106" width="190" height="22" rx="11" fill="#d9f0e5" stroke="#8ecbb1" stroke-width="1"/>
+    <text x="747" y="121" text-anchor="middle" class="sans pill-text" fill="#1e5c43">$0 Extra API Cost · Tier 1</text>
   </g>
 
   <!-- Channel B Container: Paid Automated API -->
   <g>
     <rect x="306" y="260" width="552" height="316" rx="12" fill="#fdf6ec" stroke="#e4b778" stroke-width="1.5"/>
-    <rect x="320" y="270" width="294" height="22" rx="11" fill="#a95c3a"/>
-    <text x="467" y="285" text-anchor="middle" class="sans pill-text" fill="#ffffff">通道 B · API 收费自动化通道（gemini-api CLI）</text>
-    <rect x="684" y="270" width="158" height="22" rx="11" fill="#f8e6cb" stroke="#e4b778" stroke-width="1"/>
-    <text x="763" y="285" text-anchor="middle" class="sans pill-text" fill="#8c4c12">api_usd 台账 · Tier 2</text>
+    <rect x="320" y="270" width="298" height="22" rx="11" fill="#a95c3a"/>
+    <text x="469" y="285" text-anchor="middle" class="sans pill-text" fill="#ffffff">CHANNEL B · PAID AUTOMATED API (gemini-api)</text>
+    <rect x="668" y="270" width="174" height="22" rx="11" fill="#f8e6cb" stroke="#e4b778" stroke-width="1"/>
+    <text x="755" y="285" text-anchor="middle" class="sans pill-text" fill="#8c4c12">api_usd Ledger · Tier 2</text>
   </g>
 
   <!-- Right Column Container: Convergence & Local FFmpeg Loop -->
   <g>
     <rect x="906" y="96" width="262" height="480" rx="12" fill="#f3f5f8" stroke="#b8c4d4" stroke-width="1.5"/>
     <rect x="920" y="106" width="234" height="22" rx="11" fill="#4a5568"/>
-    <text x="1037" y="121" text-anchor="middle" class="sans pill-text" fill="#ffffff">汇流 · 审片与本地 FFmpeg 渲染（Tier 0）</text>
+    <text x="1037" y="121" text-anchor="middle" class="sans pill-text" fill="#ffffff">CONVERGE · REVIEW &amp; LOCAL FFMPEG</text>
   </g>
 
   <!-- ===================================================================== -->
@@ -375,9 +375,9 @@
   </g>
 
   <!-- Feedback Loop Centered Pill Label -->
-  <g transform="translate(474, 613)">
-    <rect x="0" y="0" width="492" height="26" rx="13" fill="#fff7e6" stroke="#d9a441" stroke-width="1.2"/>
-    <text x="246" y="17" text-anchor="middle" class="sans wire-label" fill="#7a4c10">↺ 局部返工回路：单镜微调 storyboard.json 或 --previous-interaction-id，不动已确认镜头</text>
+  <g transform="translate(422, 613)">
+    <rect x="0" y="0" width="596" height="26" rx="13" fill="#fff7e6" stroke="#d9a441" stroke-width="1.2"/>
+    <text x="298" y="17" text-anchor="middle" class="sans wire-label" fill="#7a4c10">↺ Partial Rework Loop: Tweak a single shot via storyboard.json or --previous-interaction-id (keeps approved shots)</text>
   </g>
 
   <!-- Fork Hub Node -->
@@ -393,46 +393,46 @@
   <!-- Card 1A: Phase 0 Preflight -->
   <g filter="url(#card-shadow)">
     <rect x="28" y="96" width="220" height="102" rx="10" fill="#ffffff" stroke="#b8c4d4" stroke-width="1.4"/>
-    <rect x="40" y="108" width="118" height="19" rx="9.5" fill="#4a5568"/>
-    <text x="99" y="121" text-anchor="middle" class="sans pill-text" fill="#ffffff">PHASE 0 · 环境预检</text>
-    <text x="40" y="146" class="sans card-title">依赖检查与鉴权核对</text>
+    <rect x="40" y="108" width="136" height="19" rx="9.5" fill="#4a5568"/>
+    <text x="108" y="121" text-anchor="middle" class="sans pill-text" fill="#ffffff">PHASE 0 · PREFLIGHT</text>
+    <text x="40" y="146" class="sans card-title">Environment &amp; Auth Check</text>
     <text x="40" y="166" class="mono card-text">ffmpeg · ffprobe · python3</text>
-    <text x="40" y="184" class="mono card-muted">gemini-api whoami (选填)</text>
+    <text x="40" y="184" class="mono card-muted">gemini-api whoami (optional)</text>
   </g>
 
   <!-- Card 1B: Phase 1 Director Init & Storyboard -->
   <g filter="url(#card-shadow)">
     <rect x="28" y="228" width="220" height="232" rx="10" fill="#ffffff" stroke="#4a5568" stroke-width="1.6"/>
-    <rect x="40" y="240" width="128" height="19" rx="9.5" fill="#221e19"/>
-    <text x="104" y="253" text-anchor="middle" class="sans pill-text" fill="#ffffff">PHASE 1 · 导演立项</text>
+    <rect x="40" y="240" width="152" height="19" rx="9.5" fill="#221e19"/>
+    <text x="116" y="253" text-anchor="middle" class="sans pill-text" fill="#ffffff">PHASE 1 · DIRECTOR INIT</text>
 
     <text x="40" y="278" class="mono card-code">init_project.py</text>
-    <text x="40" y="295" class="sans card-text">独立目录隔离 · 规格与预算建档</text>
+    <text x="40" y="295" class="sans card-text">Isolated dir · Specs &amp; budget init</text>
 
     <!-- Nested config chips -->
     <rect x="40" y="307" width="196" height="32" rx="6" fill="#f7f4ec" stroke="#e2dac8" stroke-width="1"/>
     <text x="50" y="321" class="mono card-code" style="font-size:10.5px;">storyboard.json</text>
-    <text x="50" y="334" class="sans card-muted">视觉圣经 · 角色锚点 · 分镜脚本</text>
+    <text x="50" y="334" class="sans card-muted">Style Bible · Char anchors · Shots</text>
 
     <rect x="40" y="346" width="196" height="32" rx="6" fill="#f7f4ec" stroke="#e2dac8" stroke-width="1"/>
     <text x="50" y="360" class="mono card-code" style="font-size:10.5px;">budget.json</text>
-    <text x="50" y="373" class="sans card-muted">api_usd 与订阅积分上限台账</text>
+    <text x="50" y="373" class="sans card-muted">api_usd &amp; sub credits cap ledger</text>
 
     <rect x="40" y="385" width="196" height="28" rx="6" fill="#f7f4ec" stroke="#e2dac8" stroke-width="1"/>
-    <text x="50" y="403" class="sans card-muted">首版 preview.html 审片看板</text>
+    <text x="50" y="403" class="sans card-muted">Initial preview.html review board</text>
 
     <!-- Human Checkpoint Pill -->
     <rect x="40" y="422" width="196" height="26" rx="13" fill="#fff7dc" stroke="#d9a441" stroke-width="1.2"/>
-    <text x="138" y="439" text-anchor="middle" class="sans pill-text" fill="#7a5108">⏸ 人工确认分镜与预算上限</text>
+    <text x="138" y="439" text-anchor="middle" class="sans pill-text" style="font-size:9.3px;" fill="#7a5108">⏸ Approve Storyboard &amp; Budget Cap</text>
   </g>
 
   <!-- Card 1C: Project Isolation & Hygiene Note -->
   <g filter="url(#card-shadow)">
     <rect x="28" y="484" width="220" height="92" rx="10" fill="#ffffff" stroke="#d9d1c0" stroke-width="1.2" stroke-dasharray="4 3"/>
-    <text x="40" y="505" class="sans card-title" style="font-size:12px;">目录彻底隔离 · 凭据零落盘</text>
+    <text x="40" y="505" class="sans card-title" style="font-size:11.8px;">Isolated Project · Zero Leaks</text>
     <text x="40" y="524" class="mono card-muted" style="font-size:9.3px;">assets/{refs,images,videos,audio}</text>
-    <text x="40" y="541" class="mono card-muted" style="font-size:9.3px;">output/v1.mp4 → vN.mp4 (递增)</text>
-    <text x="40" y="560" class="sans card-muted">Skill 目录零污染 · Key 仅留环境变量</text>
+    <text x="40" y="541" class="mono card-muted" style="font-size:9.3px;">output/v1.mp4 → vN.mp4 (versioned)</text>
+    <text x="40" y="560" class="sans card-muted">Clean skill dir · Keys via env only</text>
   </g>
 
   <!-- ===================================================================== -->
@@ -442,17 +442,17 @@
   <!-- Card A1: Built-in / Web / Subscription Channel -->
   <g filter="url(#card-shadow)">
     <rect x="324" y="138" width="264" height="84" rx="9" fill="#ffffff" stroke="#74be9f" stroke-width="1.4"/>
-    <text x="338" y="160" class="sans card-title" fill="#1b543d">内置生图 / 网页端 / 订阅积分通道</text>
-    <text x="338" y="180" class="sans card-text">Google Flow · Gemini 网页端 · 内置工具</text>
-    <text x="338" y="200" class="sans card-muted">适合 ≤ 6 镜灵感试错、手动抽卡与可视化微调</text>
+    <text x="338" y="160" class="sans card-title" fill="#1b543d">Built-in / Web / Subscription UI</text>
+    <text x="338" y="180" class="sans card-text">Google Flow · Gemini Web · Built-in Tools</text>
+    <text x="338" y="200" class="sans card-muted">Ideal for ≤ 6 shots, visual trial &amp; rapid edits</text>
   </g>
 
   <!-- Card A2: quota_guard sync -->
   <g filter="url(#card-shadow)">
     <rect x="624" y="138" width="218" height="84" rx="9" fill="#ffffff" stroke="#74be9f" stroke-width="1.4"/>
     <text x="638" y="160" class="mono card-code" fill="#1b543d">quota_guard.py sync</text>
-    <text x="638" y="180" class="sans card-text">记入 subscription_credits 台账</text>
-    <text x="638" y="200" class="sans card-muted">导演核对积分余额 · 物料归档 assets/</text>
+    <text x="638" y="180" class="sans card-text">Log to subscription_credits ledger</text>
+    <text x="638" y="200" class="sans card-muted">Verify balance · Archive to assets/</text>
   </g>
 
   <!-- ===================================================================== -->
@@ -462,16 +462,16 @@
   <!-- Card B1: Budget Guard Gate -->
   <g filter="url(#card-shadow)">
     <rect x="324" y="304" width="202" height="148" rx="9" fill="#ffffff" stroke="#c97b18" stroke-width="1.6"/>
-    <rect x="336" y="315" width="128" height="19" rx="9.5" fill="#c97b18"/>
-    <text x="400" y="328" text-anchor="middle" class="sans pill-text" fill="#ffffff">强制前置预算门禁</text>
+    <rect x="336" y="315" width="156" height="19" rx="9.5" fill="#c97b18"/>
+    <text x="414" y="328" text-anchor="middle" class="sans pill-text" fill="#ffffff">MANDATORY BUDGET GATE</text>
 
     <text x="336" y="354" class="mono card-code">quota_guard.py check</text>
-    <text x="336" y="373" class="sans card-text">produce.py 执行前强制预检</text>
-    <text x="336" y="391" class="sans card-muted">支持 --dry-run 离线参数核验</text>
+    <text x="336" y="373" class="sans card-text">Enforced before produce.py runs</text>
+    <text x="336" y="391" class="sans card-muted">Supports --dry-run offline check</text>
 
     <line x1="336" y1="404" x2="514" y2="404" stroke="#f0e2ce" stroke-width="1"/>
-    <text x="336" y="422" class="mono" style="font-size:10.5px; font-weight:700;" fill="#2c7a5b">✓ exit 0 → 放行并发调用</text>
-    <text x="336" y="439" class="mono" style="font-size:10.5px; font-weight:700;" fill="#c23b3b">✕ exit 2 / 3 → 触发阻断</text>
+    <text x="336" y="422" class="mono" style="font-size:10px; font-weight:700;" fill="#2c7a5b">✓ exit 0 → Allow batch run</text>
+    <text x="336" y="439" class="mono" style="font-size:10px; font-weight:700;" fill="#c23b3b">✕ exit 2 / 3 → Hard Stop</text>
   </g>
 
   <!-- Card B-STOP: Hard Stop Block -->
@@ -481,14 +481,14 @@
     <circle cx="342" cy="508" r="5" fill="#dc2626">
       <animate attributeName="opacity" values="1;0.35;1" dur="1.4s" repeatCount="indefinite"/>
     </circle>
-    <text x="354" y="512" class="sans card-title" style="font-size:12.5px;" fill="#a62626">HARD STOP 阻断</text>
-    <text x="336" y="531" class="sans card-text" fill="#7f1d1d">exit 2 超预算 · exit 3 无法核验</text>
-    <text x="336" y="549" class="sans card-muted" fill="#991b1b">保留进度 · 降 360p 或切回通道 A</text>
+    <text x="354" y="512" class="sans card-title" style="font-size:12px;" fill="#a62626">HARD STOP BLOCK</text>
+    <text x="336" y="531" class="sans card-text" style="font-size:10.2px;" fill="#7f1d1d">exit 2 over cap · exit 3 unverified</text>
+    <text x="336" y="549" class="sans card-muted" style="font-size:9.5px;" fill="#991b1b">Keep state · Drop 360p or use Ch. A</text>
   </g>
 
   <!-- Small label on Fan-out bus -->
-  <rect x="529" y="357" width="38" height="16" rx="4" fill="#fdf6ec" stroke="#e4b778" stroke-width="0.8"/>
-  <text x="548" y="368" text-anchor="middle" class="mono" style="font-size:8.5px; font-weight:700;" fill="#8c4c12">并发</text>
+  <rect x="526" y="357" width="44" height="16" rx="4" fill="#fdf6ec" stroke="#e4b778" stroke-width="0.8"/>
+  <text x="548" y="368" text-anchor="middle" class="mono" style="font-size:8.5px; font-weight:700;" fill="#8c4c12">BATCH</text>
 
   <!-- Worker B2a: Image Keyframes -->
   <g filter="url(#card-shadow)">
@@ -496,7 +496,7 @@
     <rect x="586" y="311" width="108" height="17" rx="8.5" fill="#fef0d8"/>
     <text x="640" y="323" text-anchor="middle" class="mono" style="font-size:9.5px; font-weight:700;" fill="#9c5414">Phase 2 · image</text>
     <text x="586" y="344" class="mono card-code" fill="#221e19">gemini-nano-banana-3</text>
-    <text x="586" y="362" class="sans card-muted">2K-4K 角色定妆照 &amp; 关键帧底图 · 透明/重绘</text>
+    <text x="586" y="362" class="sans card-muted">2K–4K char sheets &amp; keyframes · alpha/inpaint</text>
   </g>
 
   <!-- Worker B2b: Dynamic Video -->
@@ -505,8 +505,8 @@
     <rect x="586" y="393" width="108" height="17" rx="8.5" fill="#fde3bd"/>
     <text x="640" y="405" text-anchor="middle" class="mono" style="font-size:9.5px; font-weight:700;" fill="#8c440a">Phase 3 · video</text>
     <text x="586" y="426" class="mono card-code" fill="#221e19">gemini-omni-1.2-flash</text>
-    <text x="586" y="444" class="sans card-text">360p 试拍 → 1080p/4K · 最多 6 图锁角色</text>
-    <text x="586" y="461" class="sans card-muted">首尾帧插值 (3-10s) · 增量续写与多轮微调</text>
+    <text x="586" y="444" class="sans card-text">360p draft → 1080p/4K · Up to 6 ref locks</text>
+    <text x="586" y="461" class="sans card-muted">Start/end frame interp (3–10s) · Multi-turn refine</text>
   </g>
 
   <!-- Worker B2c: TTS + Music -->
@@ -515,7 +515,7 @@
     <rect x="586" y="491" width="132" height="17" rx="8.5" fill="#fef0d8"/>
     <text x="652" y="503" text-anchor="middle" class="mono" style="font-size:9.5px; font-weight:700;" fill="#9c5414">Phase 4 · tts | music</text>
     <text x="586" y="524" class="mono card-code" style="font-size:11px;" fill="#221e19">gemini-3.8-flash-tts + lyria-3.5</text>
-    <text x="586" y="544" class="sans card-muted">多说话人对话配音 (VO) + 立体声情绪配乐 (BGM)</text>
+    <text x="586" y="544" class="sans card-muted">Multi-speaker voiceover (VO) + stereo score (BGM)</text>
   </g>
 
   <!-- ===================================================================== -->
@@ -525,35 +525,35 @@
   <!-- Card C1: prep_video.py -->
   <g filter="url(#card-shadow)">
     <rect x="920" y="138" width="232" height="104" rx="9" fill="#ffffff" stroke="#9aa8bc" stroke-width="1.4"/>
-    <rect x="932" y="148" width="106" height="18" rx="9" fill="#edf1f7"/>
-    <text x="985" y="160" text-anchor="middle" class="sans pill-text" fill="#3a4659">视频规整与剥音</text>
+    <rect x="932" y="148" width="128" height="18" rx="9" fill="#edf1f7"/>
+    <text x="996" y="160" text-anchor="middle" class="sans pill-text" fill="#3a4659">NORMALIZE &amp; STRIP</text>
     <text x="932" y="183" class="mono card-code">prep_video.py</text>
     <rect x="1032" y="170" width="108" height="18" rx="9" fill="#fdf0f0" stroke="#e59999" stroke-width="0.9"/>
     <text x="1086" y="182" text-anchor="middle" class="mono" style="font-size:9.5px; font-weight:700;" fill="#a62626">--strip-audio</text>
-    <text x="932" y="205" class="sans card-text">编辑重配音前必先剥离原音轨</text>
-    <text x="932" y="224" class="sans card-muted">统一规整 ≤10s / 720p / 24fps</text>
+    <text x="932" y="205" class="sans card-text">Strip source audio before voiceover</text>
+    <text x="932" y="224" class="sans card-muted">Normalize ≤10s / 720p / 24fps</text>
   </g>
 
   <!-- Card C2: build_preview.py -->
   <g filter="url(#card-shadow)">
     <rect x="920" y="274" width="232" height="126" rx="9" fill="#ffffff" stroke="#4a5568" stroke-width="1.6"/>
-    <rect x="932" y="284" width="118" height="18" rx="9" fill="#edf1f7"/>
-    <text x="991" y="296" text-anchor="middle" class="sans pill-text" fill="#3a4659">暖米白审片看板</text>
+    <rect x="932" y="284" width="136" height="18" rx="9" fill="#edf1f7"/>
+    <text x="1000" y="296" text-anchor="middle" class="sans pill-text" fill="#3a4659">WARM REVIEW BOARD</text>
     <text x="932" y="319" class="mono card-code">build_preview.py</text>
-    <text x="932" y="338" class="sans card-text">生成 preview.html 逐镜审定</text>
-    <text x="932" y="356" class="sans card-muted">核对角色一致性、节奏与音轨</text>
+    <text x="932" y="338" class="sans card-text">Build preview.html per-shot deck</text>
+    <text x="932" y="356" class="sans card-muted">Audit consistency, pacing &amp; audio</text>
     <rect x="932" y="366" width="208" height="24" rx="12" fill="#fff7dc" stroke="#d9a441" stroke-width="1.2"/>
-    <text x="1036" y="382" text-anchor="middle" class="sans pill-text" fill="#7a5108">⏸ 导演审片卡点 &amp; 返工决策</text>
+    <text x="1036" y="382" text-anchor="middle" class="sans pill-text" fill="#7a5108">⏸ Director Review &amp; Rework Gate</text>
   </g>
 
   <!-- Card C3: render.py Local FFmpeg -->
   <g filter="url(#card-shadow)">
     <rect x="920" y="432" width="232" height="130" rx="9" fill="#ffffff" stroke="#221e19" stroke-width="1.6"/>
-    <rect x="932" y="442" width="140" height="18" rx="9" fill="#221e19"/>
-    <text x="1002" y="454" text-anchor="middle" class="sans pill-text" fill="#ffffff">PHASE 5 · 本地零成本渲染</text>
+    <rect x="932" y="442" width="168" height="18" rx="9" fill="#221e19"/>
+    <text x="1016" y="454" text-anchor="middle" class="sans pill-text" fill="#ffffff">PHASE 5 · ZERO-COST RENDER</text>
     <text x="932" y="477" class="mono card-code">render.py (Local FFmpeg)</text>
     <text x="932" y="496" class="mono card-text" style="font-size:10.5px;">H.264 (yuv420p) + AAC 192k</text>
-    <text x="932" y="513" class="mono card-muted">-movflags +faststart · 自动混音</text>
+    <text x="932" y="513" class="mono card-muted">-movflags +faststart · Auto-mix</text>
     <rect x="932" y="525" width="208" height="26" rx="7" fill="#2c7a5b"/>
     <text x="1036" y="542" text-anchor="middle" class="mono" style="font-size:11px; font-weight:700;" fill="#ffffff">▶ output/v1.mp4 → vN.mp4</text>
   </g>
@@ -561,6 +561,6 @@
   <!-- Footer Strip -->
   <line x1="32" y1="664" x2="1168" y2="664" stroke="#e4dccb" stroke-width="1"/>
   <text x="600" y="686" text-anchor="middle" class="sans card-muted">
-    分层控费策略：Tier 0 本地编排与 FFmpeg 零成本 · Tier 1 交互订阅按台账试错 · Tier 2 API 前置 quota_guard 硬熔断（先 360p 试拍，确认后再升 1080p/4K）
+    Tiered Budget Guard: Tier 0 Zero-Cost Local FFmpeg · Tier 1 Interactive Sub Ledger · Tier 2 Pre-flight quota_guard Hard Stop (360p draft → 1080p/4K)
   </text>
 </svg>
