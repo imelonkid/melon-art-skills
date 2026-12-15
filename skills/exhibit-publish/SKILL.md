@@ -36,6 +36,13 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
 
 配套脚本位于本技能目录 `scripts/exhibit_audit.py`（纯 Python 3 标准库实现、零外部依赖；退出码遵循统一契约：`0` 通过 / `1` 运行错误 / `2` 契约校验或参数错误 / `3` 依赖缺失）：
 
+- **按最近更新频率发现候选展品（交互式选品，免手打作品名）**：
+  ```bash
+  python3 <skill_dir>/scripts/exhibit_audit.py discover \
+    --root <exhibits_root_dir> \
+    [--days 30] \
+    [--json]
+  ```
 - **组件契约体检（上线前必跑）**：
   ```bash
   python3 <skill_dir>/scripts/exhibit_audit.py audit \
@@ -65,6 +72,13 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
 ---
 
 ## 2. 分阶段上架 SOP
+
+### Phase 0：按更新频率自动发现与交互式选品（免手打作品名）
+1. 若用户已明确指定目标展品路径或 slug，直接进入 Phase 1。
+2. 若用户只说「上架作品 / 发布展品 / `exhibit-publish`」而未点名具体作品，**不要要求用户手动输入作品名**：
+   - 先识别用户全局规则或当前工作区配置的独立展品源码根目录 `<exhibits_root_dir>`；
+   - 运行 `exhibit_audit.py discover --root <exhibits_root_dir> --json`，自动按**近 30 天更新频率（提交次数 + 近期修改文件数）与最近修改时间**降序排列所有候选展品；
+   - 使用交互式单选菜单（如 `ask_question` 或清晰编号列表）呈现候选展品（展示标题、目录名、版本与最近活跃度，并将排第一位的标为推荐项），待用户点选后再进入 Phase 1。
 
 ### Phase 1：展品体检与声明式清单标准化
 1. 确认目标展品源码目录 `<exhibit_project_dir>`、展品唯一标识 `<work_slug>`（小写字母/数字/连字符）以及媒体分类（`interactive` / `3d` / `relight` / `live2d` / `image` / `video`）。

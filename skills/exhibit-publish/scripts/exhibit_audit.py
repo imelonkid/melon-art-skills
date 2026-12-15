@@ -13,12 +13,15 @@ Exit codes (aligned with melon-art-skills contract):
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
 import re
 import shutil
+import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -826,6 +829,144 @@ def cmd_stage_bundle(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _git_recent_commit_count(root_dir: Path, subdir_name: str, days: int) -> int:
+    try:
+        proc = subprocess.run(
+            [
+                "git",
+                "-C",
+                str(root_dir),
+                "log",
+                f"--since={days} days ago",
+                "--oneline",
+                "--",
+                subdir_name,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        if proc.returncode != 0:
+            return 0
+        return sum(1 for line in proc.stdout.splitlines() if line.strip())
+    except (OSError, subprocess.SubprocessError):
+        return 0
+
+
+def _looks_like_exhibit_dir(candidate: Path) -> bool:
+    if (candidate / "exhibit.json").is_file() or (candidate / "embed.html").is_file():
+        return True
+    if discover_manifest(candidate, None) is not None:
+        return True
+    if (candidate / "package.json").is_file() and (candidate / "src").is_dir():
+        return True
+    return False
+
+
+def cmd_discover(args: argparse.Namespace) -> int:
+    root_dir = Path(args.root).expanduser().resolve()
+    if not root_dir.is_dir():
+        print(f"[ERROR] Exhibits root directory does not exist: {args.root}", file=sys.stderr)
+        return EXIT_VALIDATION
+
+    days = max(1, int(args.days))
+    cutoff_ts = time.time() - days * 86400
+    exhibits: list[dict[str, Any]] = []
+
+    for child in sorted(root_dir.iterdir(), key=lambda p: p.name):
+        if not child.is_dir() or child.name.startswith(".") or child.name in SKIP_DIRS:
+            continue
+        if not _looks_like_exhibit_dir(child):
+            continue
+
+        exhibit_id = child.name
+        title = child.name
+        version = ""
+        mode = "iframe" if (child / "embed.html").is_file() else "native"
+        exhibit_json_path = child / "exhibit.json"
+        if exhibit_json_path.is_file():
+            try:
+                data = json.loads(exhibit_json_path.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    if isinstance(data.get("id"), str) and data["id"].strip():
+                        exhibit_id = data["id"].strip()
+                    if isinstance(data.get("title"), str) and data["title"].strip():
+                        title = data["title"].strip()
+                    elif isinstance(data.get("i18n"), dict):
+                        cn = data["i18n"].get("cn")
+                        if isinstance(cn, dict) and isinstance(cn.get("title"), str) and cn["title"].strip():
+                            title = cn["title"].strip()
+                    if isinstance(data.get("version"), str):
+                        version = data["version"].strip()
+                    if isinstance(data.get("mode"), str) and data["mode"].strip():
+                        mode = data["mode"].strip()
+            except (OSError, json.JSONDecodeError):
+                pass
+
+        latest_mtime = 0.0
+        recent_files = 0
+        for p in iter_project_files(child):
+            try:
+                mtime = p.stat().st_mtime
+            except OSError:
+                continue
+            if mtime > latest_mtime:
+                latest_mtime = mtime
+            if mtime >= cutoff_ts:
+                recent_files += 1
+
+        recent_commits = _git_recent_commit_count(root_dir, child.name, days)
+        last_iso = (
+            datetime.fromtimestamp(latest_mtime, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            if latest_mtime > 0
+            else ""
+        )
+        exhibits.append(
+            {
+                "dir": child.name,
+                "id": exhibit_id,
+                "title": title,
+                "version": version,
+                "mode": mode,
+                "recentCommits": recent_commits,
+                "recentFilesChanged": recent_files,
+                "lastModifiedTs": round(latest_mtime, 3),
+                "lastModifiedIso": last_iso,
+            }
+        )
+
+    exhibits.sort(
+        key=lambda item: (
+            -item["recentCommits"],
+            -item["recentFilesChanged"],
+            -item["lastModifiedTs"],
+            item["dir"],
+        )
+    )
+
+    payload = {
+        "schemaVersion": 1,
+        "windowDays": days,
+        "count": len(exhibits),
+        "exhibits": exhibits,
+    }
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        if not exhibits:
+            print("[INFO] No exhibit projects found.")
+        else:
+            for idx, item in enumerate(exhibits, 1):
+                ver = f" {item['version']}" if item["version"] else ""
+                print(
+                    f"{idx}. {item['title']} ({item['dir']}, id={item['id']}{ver}, {item['mode']}) "
+                    f"— {days}d commits={item['recentCommits']}, recentFiles={item['recentFilesChanged']}, "
+                    f"updated={item['lastModifiedIso'] or '-'}"
+                )
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="exhibit_audit.py",
@@ -864,6 +1005,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_scaffold.add_argument("--manifest", help="Relative path to runtime manifest.json")
     p_scaffold.add_argument("--out", help="Output file path (default: <src>/exhibit.json, or '-' for stdout)")
     p_scaffold.set_defaults(func=cmd_scaffold_manifest)
+
+    p_discover = sub.add_parser(
+        "discover",
+        help="Scan an exhibits root directory and rank candidate exhibits by recent update frequency",
+    )
+    p_discover.add_argument("--root", required=True, help="Root directory containing standalone exhibit projects")
+    p_discover.add_argument(
+        "--days",
+        type=int,
+        default=30,
+        help="Lookback window in days for commit/file update frequency (default: 30)",
+    )
+    p_discover.add_argument("--json", action="store_true", help="Output structured JSON list")
+    p_discover.set_defaults(func=cmd_discover)
 
     p_bundle = sub.add_parser(
         "stage-bundle",
