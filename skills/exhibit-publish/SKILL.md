@@ -1,6 +1,6 @@
 ---
 name: exhibit-publish
-description: 通用 AI 展品组件化封装与展馆上架工作流，适用于「发布新展品」「上架展馆」「组件化上架」「把作品做成展馆组件」「exhibit-publish」等场景：对独立互动/3D/2.5D/Live2D/图文作品执行组件契约体检（assetBaseUrl 注入、声明式 manifest.json、exhibit.json schema 与 i18n.en、SET_LOCALE/locale 双语同步、WebGL/音频生命周期清理与零敏感信息检查）、生成通用展品卡片清单（exhibit.json）与运行时媒体交付包，并完成展馆组件集成与实机交互验收。不用于从零初始化新展品工程骨架（改用 exhibit-init）、从零生图或角色三视图制作（改用 ai-image-studio）、多镜头动态影片生产与剪辑（改用 ai-video-studio）、2.5D 单图深度/法线重打光资产提取（改用 ai-relight-studio）或 Live2D 15/31 层角色拆件（改用 ai-live2d-studio）。
+description: 通用 AI 展品组件化封装与展馆上架工作流，适用于「发布新展品」「上架展馆」「组件化上架」「把作品做成展馆组件」「exhibit-publish」等场景：对独立互动/3D/2.5D/Live2D/图文作品执行组件契约体检（assetBaseUrl 注入、声明式 manifest.json、exhibit.json schema 与 i18n.en、SET_LOCALE/locale 双语同步、iframe 共享依赖 importmap、WebGL/音频生命周期清理与零敏感信息检查），并串联标准上架流水线（构建与共享运行时导出 → 对象存储同步与匿名 CORS 核验 → 通过展馆 Admin MCP 自动写入双语草稿与服务端预检，无 MCP 时降级为手动清单 → 交付预览链接由人工确认发布）。不用于从零初始化新展品工程骨架（改用 exhibit-init）、从零生图或角色三视图制作（改用 ai-image-studio）、多镜头动态影片生产与剪辑（改用 ai-video-studio）、2.5D 单图深度/法线重打光资产提取（改用 ai-relight-studio）或 Live2D 15/31 层角色拆件（改用 ai-live2d-studio）。
 ---
 
 # exhibit-publish（展品组件化封装与展馆上架工作流）
@@ -12,9 +12,9 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
 > 3. **首页主推舞台工具条原则**：首页 `featured` 模式右下使用暗色半透明毛玻璃胶囊（dark frosted-glass capsule）+ 香槟金选中态（`#f2c572`）；左下操作提示**仅用于非显性画布手势**（如鼠标移灯、拖拽视角），按钮自解释的舞台一律省略左下提示。
 > 4. **WebGL/音频生命周期严格回收**：组件卸载（`onBeforeUnmount` / `disconnectedCallback`）必须释放 Renderer、Geometry、Texture、ResizeObserver、AudioContext 与全局事件监听，杜绝展馆多次进出详情页导致 WebGL Context 泄漏。
 > 5. **开源与零敏感红线**：展品清单、教程片段与组件代码中严禁残留 API Key、私有域名、主机坐标、个人订阅账单或本机绝对路径。
-> 6. **先体检再上架，先实机再发版**：上架展馆前必须过 `exhibit_audit.py` 组件契约体检与素材完整性校验，发布后必须在展馆详情页实机验证桌面/移动视图零 404、零控制台报错。
+> 6. **先体检再上架，草稿自动化、发布留人工**：上架展馆前必须过 `exhibit_audit.py` 组件契约体检与对象存储匿名回读/CORS 核验；Agent 可通过展馆 Admin MCP 自动写入双语草稿并执行预检，但**严禁自动触发正式 `publish`**，最终发布必须由用户在后台核对实时预览与 Publish Diff 后手动确认。
 
-通过「**组件契约体检 → 可复用 Stage 封装 → 纯运行时媒体打包与展馆注册 → 实机构建与防泄漏验收**」四阶段闭环，将任意独立创作的 3D / 2.5D / Live2D / 多媒体互动作品平滑转化为可嵌入数字展馆的高质量展品组件。
+通过「**组件契约体检 → 可复用 Stage 封装 → 构建、上传核验与 Admin MCP 写草稿 → 人工预览发布与实机验收**」四阶段闭环，将任意独立创作的 3D / 2.5D / Live2D / 多媒体互动作品平滑转化为可嵌入数字展馆的高质量展品。
 
 ---
 
@@ -97,16 +97,36 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
 
 改造完成后再次运行 `exhibit_audit.py audit`，确保退出码为 `0`（零硬性错误）。
 
-### Phase 3：媒体分发与展馆上架（默认免发版 B 端后台发布）
-1. **整理并上传纯运行时媒体包与版本化共享依赖**：
-   - 运行 `exhibit_audit.py stage-bundle --src <exhibit_project_dir> --manifest <rel_manifest> --out <bundle_dir>`，仅拷贝 `manifest.json` 实际引用的运行时文件并生成带 SHA-256 校验信息的 `bundle-report.json`（自动排除 `assets-source/` 原始稿与未引用冗余文件）。
-   - 将 `<bundle_dir>`（以及 `iframe` 展品独立构建产物与 16:9 CORS 封面图）上传至对象存储 / CDN 不可变版本目录 `works/<id>/<version>/`；若使用 `importmap` 共享运行时，运行 `node scripts/export-shared-vendor.mjs` 并将 `dist-vendor/` 中新增版本同步至 `works/_shared/vendor/<pkg>/<exact-version>/`（强缓存复用，多展品零重复下载），并记录公开只读基址。
-2. **默认路径 — 免主站发版 B 端后台发布（适用于所有 `iframe` 展品及复用已有 `native` 渲染器的作品）**：
-   - 登录展馆 B 端管理后台 → 新建或编辑作品草稿，录入单源 `cn` / `en` 双语文案（`title`、`subtitle`、`summary`、`specs`、`creatorNotes`）、16:9 封面图与 `works/<id>/<version>/` 媒体/入口地址；
-   - 在后台「实时预览」抽屉中分别核对中/英文 C 端首页舞台与详情页效果；
-   - 打开「发布对比（Publish Diff）」核查中英文变更摘要后点击发布，**无需修改主站代码或重新部署主站**。
-3. **例外路径 — 主站代码 PR 集成（仅用于新增全新 `native` Vue 渲染器）**：
-   - 仅当作品需要全新 `native` Vue 渲染器（如深度共享宿主组件或路由状态）时，才将纯引擎目录（`src/engine/`）与可复用 Stage 组件（`src/components/<Work>Stage.vue`）同步至主站展品组件目录（**不要**复制源项目的 `App.vue`、`main.ts` 或 `index.html`），在主站安装所需依赖并提交 PR 走常规发版；后续内容与素材更新仍通过 B 端后台免发版完成。
+### Phase 3：一键式构建、上传核验与 Admin MCP 草稿上架（默认免主站发版）
+
+对于标准 `iframe` 展品（以及复用已有 `native` 渲染器的作品），Agent 应按以下 4 步连续推进，直至把后台实时预览链接交付给用户：
+
+1. **构建产物与导出版本化共享依赖**：
+   - 在 `<exhibit_project_dir>` 执行类型检查与生产构建（如 `pnpm typecheck && pnpm build`），生成纯运行时 `dist/`（含 `embed.html`、`assets/`、16:9 封面与 `manifest.json`）。
+   - 若展品启用了 `importmap` 共享运行时，执行 `pnpm run export:vendor`（或 `node scripts/export-shared-vendor.mjs`）产出版本化 `dist-vendor/`（含 `vendor-manifest.json`）；若为纯媒体包，使用 `exhibit_audit.py stage-bundle --src <exhibit_project_dir> --manifest <rel_manifest> --out <bundle_dir>` 排除原始底稿。
+   - 再次运行 `exhibit_audit.py audit --src <exhibit_project_dir> --json`，确认退出码为 `0`（含 `shared_vendor_ready: true`）。
+
+2. **同步对象存储并核验匿名回读与 CORS**：
+   - 按不可变版本目录约定整理待上传产物：
+     - 共享基础库（仅当目标 `<pkg>/<exact-version>` 尚未上传时同步）：`works/_shared/vendor/<pkg>/<exact-version>/`
+     - 展品不可变版本目录：`works/<id>/<version>/`
+   - 调用目标展馆的对象存储同步工具（由用户环境或本机规则提供，本技能不硬编码私有桶名/域名/本机路径），遵循 **「先 `--dry-run` 预览 → 正式上传 → `--verify` 匿名 HEAD 回读与 CORS 核验」** 三步，确认 `.html` / `.js` / `.css` / `.webp` 全部返回 `HTTP 200` 且携带 `Access-Control-Allow-Origin`。
+
+3. **通过展馆 Admin MCP 写入双语草稿与服务端预检（带无 MCP 降级）**：
+   - 读取展品根目录的 `exhibit.json`（含单源 `i18n.cn` / `i18n.en`、`specs`、`creatorNotes`、`cover`、`modes`、`capabilities`）。
+   - **已连接展馆 Admin MCP 时（默认优先）**：
+     1. 调用 `upsert_work_draft`（传入 `exhibitJson` 与目标 `exhibitOrigin` / `entryUrl`）自动生成或更新后台草稿（若遇到活跃人类编辑锁冲突，立即停止并向用户汇报持锁人与过期时间，绝不强行覆盖）；
+     2. 调用 `preflight_work` 执行服务端字段校验与线上资源 `HEAD` 预检，确认 `ok: true`；
+     3. 将返回的 `previewUrl` / `adminEditUrl` 与 `diffSummary` 交付给用户。
+   - **未连接 Admin MCP 时（降级路径）**：
+     - 直接按后台表单结构输出整理好的中英文双语文案、规格表、封面路径与 `iframe` 入口地址清单，供用户手工录入保存草稿。
+
+4. **人工预览与确认发布（严格保留人机边界）**：
+   - 用户打开后台「实时预览」抽屉，分别核对中/英文 C 端首页舞台（`featured`）与详情页（`detail`）效果；
+   - 打开「发布对比（Publish Diff）」核查中英文变更摘要后由用户本人点击 **发布**，**无需修改主站代码或重新部署主站**。
+
+5. **例外路径 — 主站代码 PR 集成（仅用于新增全新 `native` Vue 渲染器）**：
+   - 仅当作品需要全新 `native` Vue 渲染器（如深度共享宿主组件或路由状态）时，才将纯引擎目录（`src/engine/`）与可复用 Stage 组件（`src/components/<Work>Stage.vue`）同步至主站展品组件目录（**不要**复制源项目的 `App.vue`、`main.ts` 或 `index.html`），在主站安装所需依赖并提交 PR 走常规发版；后续内容与素材更新仍通过 B 端后台（或 Admin MCP 草稿）免发版完成。
 
 ### Phase 4：展馆端构建与实机交互验收
 1. 在目标展馆仓库运行单元测试与生产构建（如 `pnpm test`、`pnpm typecheck`、`pnpm build`），确认零 TypeScript 与打包报错。
@@ -127,6 +147,7 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
 | 多次进出详情页后画面黑屏或报 `Context Lost` | `onBeforeUnmount` 未释放 `WebGLRenderer` / `Texture` / `ResizeObserver` | 在引擎 `dispose()` 中彻底释放 GPU 资源并移除 DOM Canvas 与 `window` 事件监听 |
 | 媒体包体积过大、加载缓慢 | 把 `assets-source/` 原始未压缩 PNG 一并上传了对象存储 | 使用 `exhibit_audit.py stage-bundle` 仅打包 `manifest.json` 引用的运行时文件，并将大图优先转为 WebP |
 | 跨站 CDN 加载贴图触发 WebGL CORS 报错 | 对象存储桶未返回 `Access-Control-Allow-Origin` 或 `TextureLoader` 未设置跨域 | 在对象存储配置只读 CORS 头，并确保 `TextureLoader` 使用 `crossOrigin = 'anonymous'` |
+| 调用 Admin MCP `upsert_work_draft` 报编辑锁冲突 | 人类编辑者正在后台编辑同一作品（持有 60s 排他锁） | 停止写入并向用户汇报持锁人与过期时间，待后台关闭或锁释放后再重试 |
 
 ---
 
@@ -136,5 +157,5 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
 - [ ] 封面图为 16:9 比例且静态托管已开启只读 CORS，兼容 Canvas 2D 社交分享海报与动态 OG 卡片。
 - [ ] Stage 组件已暴露 `assetBaseUrl` prop，容器自适应父容器（无 `100vw`/`100vh` 锁死），首页 `featured` 工具条符合暗色毛玻璃 + 香槟金 `#f2c572` 规范。
 - [ ] WebGL / Canvas / Audio / ResizeObserver / 全局事件监听均在组件卸载时完整释放，连续进出详情页 3 次无上下文泄漏。
-- [ ] 已通过 `exhibit_audit.py stage-bundle` 产出纯运行时媒体交付包与 `bundle-report.json` 并上传至 `works/<id>/<version>/`，未混入原始创作底稿。
-- [ ] 已通过展馆 B 端后台预览 + 双语 Publish Diff 完成免发版上架（若新增 `native` 渲染器，主站 `test` / `build` 全绿），桌面与移动实机预览零 404、零控制台报错。
+- [ ] 已完成构建与共享依赖导出（`dist/` + `dist-vendor/` 或 `stage-bundle`），上传至 `works/<id>/<version>/`（及按需 `works/_shared/vendor/`），且匿名回读与 CORS 校验全部 HTTP 200。
+- [ ] 已通过展馆 Admin MCP（`upsert_work_draft` + `preflight_work`）写入双语草稿并通过预检（未配 MCP 时已输出手工录入清单），并由用户本人在后台核对实时预览 + 双语 Publish Diff 后点击发布；桌面与移动实机预览零 404、零控制台报错。
