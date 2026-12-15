@@ -271,7 +271,7 @@ onBeforeUnmount(() => {{
 </script>
 
 <template>
-  <div ref="rootEl" class="exhibit-stage" :data-component="{json.dumps(component_name)}">
+  <div ref="rootEl" class="exhibit-stage" data-component="{component_name}">
     <img v-if="!webglReady" :src="coverUrl" :alt="t('title')" class="fallback-cover" />
     <div v-if="!webglReady" class="fallback-note">{{{{ t('webglFallback') }}}}</div>
 
@@ -462,17 +462,299 @@ def build_embed_html(title_zh: str) -> str:
 """
 
 
+def build_export_shared_vendor_mjs() -> str:
+    return """import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const projectRoot = path.resolve(__dirname, '..');
+
+function parseCliOptions(argv) {
+  const outIdx = argv.indexOf('--out');
+  const hasExplicitOut = outIdx !== -1 && Boolean(argv[outIdx + 1]);
+  const outDir = hasExplicitOut
+    ? path.resolve(process.cwd(), argv[outIdx + 1])
+    : path.resolve(projectRoot, 'dist-vendor');
+  const shouldClean = !hasExplicitOut || argv.includes('--clean');
+  return { outDir, shouldClean };
+}
+
+function readPkgVersionOptional(pkgName) {
+  const pkgPath = path.resolve(projectRoot, 'node_modules', pkgName, 'package.json');
+  if (!fs.existsSync(pkgPath)) return null;
+  const parsed = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
+  return typeof parsed.version === 'string' ? parsed.version : null;
+}
+
+function walkFiles(dir, exts) {
+  const results = [];
+  if (!fs.existsSync(dir)) return results;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...walkFiles(full, exts));
+    } else if (exts.some((ext) => entry.name.endsWith(ext))) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+function collectThreeJsmSpecifiers(srcDir) {
+  const files = walkFiles(srcDir, ['.ts', '.tsx', '.js', '.mjs', '.vue']);
+  const specifiers = new Set();
+  const re = /(?:from\\s*['"]|import\\s*\\(\\s*['"]|import\\s+['"])three\\/(?:examples\\/jsm|addons)\\/([^'"]+)['"]/g;
+
+  for (const file of files) {
+    const content = fs.readFileSync(file, 'utf-8');
+    let match;
+    while ((match = re.exec(content)) !== null) {
+      let rel = match[1];
+      if (!rel.endsWith('.js')) rel += '.js';
+      specifiers.add(rel);
+    }
+  }
+  return [...specifiers].sort();
+}
+
+function stripJsComments(source) {
+  return source
+    .replace(/\\/\\*[\\s\\S]*?\\*\\//g, '')
+    .replace(/(^|[^:\\\\])\\/\\/[^\\n]*/g, '$1');
+}
+
+function collectRelativeImports(jsContent) {
+  const cleaned = stripJsComments(jsContent);
+  const rels = [];
+  const re = /(?:import|export)\\s+(?:[^'"]*?\\s+from\\s+)?['"](\\.\\.?\\/[^'"]+)['"]|import\\s*\\(\\s*['"](\\.\\.?\\/[^'"]+)['"]\\s*\\)/g;
+  let match;
+  while ((match = re.exec(cleaned)) !== null) {
+    const spec = match[1] || match[2];
+    if (spec) rels.push(spec);
+  }
+  return rels;
+}
+
+function copyFileRecorded(srcPath, destRel, outDir, recorded) {
+  const destPath = path.join(outDir, destRel);
+  fs.mkdirSync(path.dirname(destPath), { recursive: true });
+  const buf = fs.readFileSync(srcPath);
+  fs.writeFileSync(destPath, buf);
+  const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+  const norm = destRel.split(path.sep).join('/');
+  recorded.set(norm, { path: norm, bytes: buf.length, sha256 });
+}
+
+function main() {
+  const { outDir, shouldClean } = parseCliOptions(process.argv.slice(2));
+  const vueVersion = readPkgVersionOptional('vue');
+  const threeVersion = readPkgVersionOptional('three');
+
+  if (shouldClean) {
+    fs.rmSync(outDir, { recursive: true, force: true });
+  }
+  fs.mkdirSync(outDir, { recursive: true });
+
+  const recorded = new Map();
+  const versions = {};
+
+  // 1. Vue runtime ESM browser prod build (when installed)
+  if (vueVersion) {
+    const vueSrc = path.resolve(
+      projectRoot,
+      'node_modules/vue/dist/vue.runtime.esm-browser.prod.js',
+    );
+    if (fs.existsSync(vueSrc)) {
+      versions.vue = vueVersion;
+      copyFileRecorded(
+        vueSrc,
+        path.join('vue', vueVersion, 'vue.runtime.esm-browser.prod.js'),
+        outDir,
+        recorded,
+      );
+    }
+  }
+
+  // 2. Three.js module + core + used JSM modules (when installed)
+  if (threeVersion) {
+    const threeBuildDir = path.resolve(projectRoot, 'node_modules/three/build');
+    const threeModuleSrc = path.join(threeBuildDir, 'three.module.min.js');
+    if (fs.existsSync(threeModuleSrc)) {
+      versions.three = threeVersion;
+      copyFileRecorded(
+        threeModuleSrc,
+        path.join('three', threeVersion, 'three.module.min.js'),
+        outDir,
+        recorded,
+      );
+
+      const threeCoreSrc = path.join(threeBuildDir, 'three.core.min.js');
+      if (fs.existsSync(threeCoreSrc)) {
+        copyFileRecorded(
+          threeCoreSrc,
+          path.join('three', threeVersion, 'three.core.min.js'),
+          outDir,
+          recorded,
+        );
+      }
+
+      const jsmRoot = path.resolve(projectRoot, 'node_modules/three/examples/jsm');
+      const initialSpecs = collectThreeJsmSpecifiers(path.resolve(projectRoot, 'src'));
+      const queue = initialSpecs.map((rel) => path.resolve(jsmRoot, rel));
+      const visited = new Set();
+
+      while (queue.length > 0) {
+        const absFile = queue.shift();
+        if (!absFile || visited.has(absFile)) continue;
+        visited.add(absFile);
+
+        if (!fs.existsSync(absFile)) {
+          throw new Error(`Missing Three.js JSM module: ${absFile}`);
+        }
+
+        const relFromJsm = path.relative(jsmRoot, absFile);
+        if (relFromJsm.startsWith('..')) {
+          throw new Error(`Resolved JSM dependency outside examples/jsm: ${absFile}`);
+        }
+
+        copyFileRecorded(
+          absFile,
+          path.join('three', threeVersion, 'examples/jsm', relFromJsm),
+          outDir,
+          recorded,
+        );
+
+        const content = fs.readFileSync(absFile, 'utf-8');
+        for (const relImport of collectRelativeImports(content)) {
+          let resolved = path.resolve(path.dirname(absFile), relImport);
+          if (!fs.existsSync(resolved) && fs.existsSync(`${resolved}.js`)) {
+            resolved = `${resolved}.js`;
+          }
+          if (fs.existsSync(resolved) && !visited.has(resolved)) {
+            queue.push(resolved);
+          }
+        }
+      }
+    }
+  }
+
+  const files = [...recorded.values()].sort((a, b) => a.path.localeCompare(b.path));
+  const totalBytes = files.reduce((sum, f) => sum + f.bytes, 0);
+
+  const manifest = {
+    schemaVersion: 1,
+    generatedAt: new Date().toISOString(),
+    versions,
+    totalBytes,
+    files,
+  };
+
+  fs.writeFileSync(
+    path.join(outDir, 'vendor-manifest.json'),
+    `${JSON.stringify(manifest, null, 2)}\\n`,
+    'utf-8',
+  );
+
+  console.log(
+    `Exported ${files.length} shared vendor file(s) (${(totalBytes / 1024).toFixed(1)} KB) to ${outDir}`,
+  );
+  for (const f of files) {
+    console.log(`  - ${f.path} (${(f.bytes / 1024).toFixed(1)} KB)`);
+  }
+}
+
+main();
+"""
+
+
 def build_vite_config(mode: str) -> str:
     if mode == "iframe":
-        return """import { defineConfig } from 'vite';
+        return """import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, type Plugin } from 'vite';
 
-export default defineConfig({
-  base: './',
-  build: {
-    rollupOptions: {
-      input: 'embed.html',
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+function readPkgVersionOptional(pkgName: string): string | null {
+  const pkgPath = path.resolve(__dirname, 'node_modules', pkgName, 'package.json');
+  if (!fs.existsSync(pkgPath)) return null;
+  const parsed = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as { version?: string };
+  return typeof parsed.version === 'string' ? parsed.version : null;
+}
+
+function sharedVendorImportMapPlugin(vendorBase: string): Plugin {
+  const cleanBase = vendorBase.replace(/\\/+$/, '');
+  const vueVersion = readPkgVersionOptional('vue');
+  const threeVersion = readPkgVersionOptional('three');
+
+  const imports: Record<string, string> = {};
+  const preloadHrefs: string[] = [];
+
+  if (vueVersion) {
+    const vueEntry = `${cleanBase}/vue/${vueVersion}/vue.runtime.esm-browser.prod.js`;
+    imports.vue = vueEntry;
+    preloadHrefs.push(vueEntry);
+  }
+
+  if (threeVersion) {
+    const threeEntry = `${cleanBase}/three/${threeVersion}/three.module.min.js`;
+    imports.three = threeEntry;
+    imports['three/'] = `${cleanBase}/three/${threeVersion}/`;
+    imports['three/examples/jsm/'] = `${cleanBase}/three/${threeVersion}/examples/jsm/`;
+    imports['three/addons/'] = `${cleanBase}/three/${threeVersion}/examples/jsm/`;
+    preloadHrefs.push(threeEntry);
+  }
+
+  return {
+    name: 'shared-vendor-importmap',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        if (Object.keys(imports).length === 0) return html;
+        return {
+          html,
+          tags: [
+            {
+              tag: 'script',
+              attrs: { type: 'importmap' },
+              children: `\\n${JSON.stringify({ imports }, null, 2)}\\n`,
+              injectTo: 'head-prepend',
+            },
+            ...preloadHrefs.map((href) => ({
+              tag: 'link',
+              attrs: { rel: 'modulepreload', href },
+              injectTo: 'head-prepend' as const,
+            })),
+          ],
+        };
+      },
     },
-  },
+  };
+}
+
+export default defineConfig(({ command }) => {
+  const isBuild = command === 'build';
+  const vendorBase = process.env.VITE_SHARED_VENDOR_BASE || '../../_shared/vendor';
+  const external: Array<string | RegExp> = [];
+  if (isBuild) {
+    if (readPkgVersionOptional('vue')) external.push('vue');
+    if (readPkgVersionOptional('three')) external.push('three', /^three\\//);
+  }
+
+  return {
+    base: './',
+    plugins: isBuild ? [sharedVendorImportMapPlugin(vendorBase)] : [],
+    build: {
+      rollupOptions: {
+        input: 'embed.html',
+        ...(external.length > 0 ? { external } : {}),
+      },
+    },
+  };
 });
 """
     return """import { defineConfig } from 'vite';
@@ -573,7 +855,7 @@ def cmd_init(args: argparse.Namespace) -> int:
         },
     }
 
-    files[".gitignore"] = "node_modules/\ndist/\n.env\n.DS_Store\n"
+    files[".gitignore"] = "node_modules/\ndist/\ndist-vendor/\n.env\n.DS_Store\n"
     files["vite.config.ts"] = build_vite_config(args.mode)
     files["exhibit.json"] = json.dumps(exhibit_json, ensure_ascii=False, indent=2) + "\n"
     files["public/media/manifest.json"] = json.dumps(manifest_json, ensure_ascii=False, indent=2) + "\n"
@@ -585,6 +867,7 @@ def cmd_init(args: argparse.Namespace) -> int:
     if args.mode == "iframe":
         files["embed.html"] = build_embed_html(title_zh)
         files["src/bridge.ts"] = build_bridge_ts()
+        files["scripts/export-shared-vendor.mjs"] = build_export_shared_vendor_mjs()
 
     created: list[str] = []
     for rel, content in files.items():

@@ -9,7 +9,7 @@ description: 通用 AI 互动展品脚手架与架构初始化工作流，适用
 > **最高优先级红线（从 Day 1 固化）**：
 > 1. **原生 `zh`/`en` 双语、单源 `i18n` 与宿主语言同步**：从第一天起内置 `src/i18n.ts`（支持 URL `?lang=en|zh` 初始化），`iframe` 模式监听宿主 `INIT.payload.locale` 与 `SET_LOCALE` postMessage，`native` 模式接收 `:locale` prop；`exhibit.json` 必须使用单源 `i18n: { version: 1, cn: { title, subtitle, summary, specs, creatorNotes }, en: { ... } }` 结构，且中英文 `specs` 行数对齐。
 > 2. **双舞台（`featured` vs `detail`）与暗色毛玻璃工具条规范**：首页 `featured` 模式隐藏重型侧栏、**禁止劫持页面滚轮**；右下采用暗色半透明毛玻璃胶囊（dark frosted-glass capsule）+ 香槟金选中态胶囊（`#f2c572`）；左下轻提示**仅用于非显性画布手势**（如鼠标移灯、拖拽视角），按钮自解释的舞台直接省略左下提示。
-> 3. **可注入 `assetBaseUrl`、不可变版本路径与 16:9 CORS 封面**：所有贴图、音频、清单经 `assetBaseUrl` 解析，媒体路径遵循不可变版本目录约定 `works/<id>/<version>/`，禁止硬编码站点根路径 `/` 或本机绝对路径；正式封面图须为 **16:9 比例**（如 `1280×720` / `1920×1080` WebP/PNG）且支持只读 CORS（`Access-Control-Allow-Origin`），确保 Canvas 2D 社交分享海报与动态 OG 卡片不触发画布污染。
+> 3. **可注入 `assetBaseUrl`、不可变版本路径、共享依赖 `importmap` 与 16:9 CORS 封面**：所有贴图、音频、清单经 `assetBaseUrl` 解析，媒体路径遵循不可变版本目录约定 `works/<id>/<version>/`，禁止硬编码站点根路径 `/`、私有域名或本机绝对路径；`iframe` 展品构建默认通过 `<script type="importmap">` + 相对基址 `VITE_SHARED_VENDOR_BASE`（默认 `../../_shared/vendor`）复用到 `works/_shared/vendor/<pkg>/<exact-version>/` 下的共享运行时（`vue` / `three` 等），避免多展品重复打包重型依赖；正式封面图须为 **16:9 比例**（如 `1280×720` / `1920×1080` WebP/PNG）且支持只读 CORS（`Access-Control-Allow-Origin`），确保 Canvas 2D 社交分享海报与动态 OG 卡片不触发画布污染。
 > 4. **显式 `dispose()` 生命周期清理与 WebGL 降级**：引擎类必须提供 `dispose()` 释放 WebGL/Canvas/AudioContext/RAF/监听，组件卸载与 `DESTROY` 消息可靠触发，WebGL 不可用时优雅降级。
 > 5. **公开仓库零敏感信息**：严禁写入 API Key、私有域名、主机坐标、个人账单或本机绝对路径。
 
@@ -49,7 +49,9 @@ python3 <skill_dir>/scripts/exhibit_init.py init \
 ```text
 <target_project_dir>/
 ├── .gitignore
-├── vite.config.ts               # 内置 base: './' 相对路径构建
+├── vite.config.ts               # 内置 base: './'；iframe 构建自动注入共享依赖 importmap（VITE_SHARED_VENDOR_BASE）
+├── scripts/
+│   └── export-shared-vendor.mjs # 仅 iframe 模式：按精确版本导出 vue/three 及已用 JSM 到 dist-vendor/
 ├── exhibit.json                 # schemaVersion: 1, modes, capabilities, i18n.en
 ├── public/media/
 │   ├── manifest.json            # 声明式资产清单 + i18n.en
@@ -70,4 +72,5 @@ python3 <skill_dir>/scripts/exhibit_init.py init \
 
 1. 按需调用 `ai-image-studio`、`ai-relight-studio`、`ai-live2d-studio` 或 `ai-video-studio` 生产正式视觉/媒体资产，并替换 `public/media/` 中的占位资源与 `manifest.json`。
 2. 在 `src/engine/index.ts` 与 `src/components/<Name>Stage.vue` 中实现核心交互，并在 `src/i18n.ts` 补齐中英文词条。
-3. 完成后调用 `exhibit-publish` 执行 `exhibit_audit.py audit` 契约体检与 `stage-bundle` 纯运行时打包上架。
+3. 若为 `iframe` 模式且引入了 `vue` / `three` 等重型运行时，执行 `node scripts/export-shared-vendor.mjs` 生成版本化共享依赖包（`dist-vendor/`），与 `dist/` 一并按 `works/_shared/vendor/<pkg>/<version>/` 与 `works/<id>/<version>/` 布局分发。
+4. 完成后调用 `exhibit-publish` 执行 `exhibit_audit.py audit` 契约体检与 `stage-bundle` 纯运行时打包上架。

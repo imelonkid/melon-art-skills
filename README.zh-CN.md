@@ -84,8 +84,8 @@
 | [`ai-image-studio`](skills/ai-image-studio/SKILL.md) | 通用 AI 静态视觉资产工作流（单图、角色三视图、透明吉祥物、图标组） | 4 套预设模板、Style Bible 与 Prompt 批量编译、透明通道棋盘格联系表（`contact_sheet.html`）、多端 WebP 与 Favicon 套装导出 | ✅ 已可用 |
 | [`ai-relight-studio`](skills/ai-relight-studio/SKILL.md) | 2.5D 实时重打光工作流（单图几何通道提取 + WebGL 动态阴影交互） | 柔和漫射 Albedo → 1:1 对齐 Depth / Normal 提示词编排、64-step 屏幕空间光线步进 + IGN 抗锯齿抖动、X/Y 法线翻转、1:1 拉帘比对与 `--inline` 离线单 HTML 打包 | ✅ 已可用 |
 | [`ai-live2d-studio`](skills/ai-live2d-studio/SKILL.md) | Live2D 角色拆件与分组 PSD 流水线（支持导入 Cubism 绑骨） | Stage 0 白模/11 色语义分割先验、`standard`（15 层）/ `pro`（31 层）Prompt 模板、四角落自适应 `#00FF00` 绿幕抠图与 De-spill、肤色锚定、分组 PSD 导出与 IoU/MAE 三联 QA 审计 | ✅ 已可用 |
-| [`exhibit-init`](skills/exhibit-init/SKILL.md) | AI 互动展品工程初始化与脚手架（默认推荐 `iframe` 或 `native` 模式） | `exhibit_init.py` 一键生成原生 `zh`/`en` 双语（`INIT.locale` + `SET_LOCALE`）、双舞台（`featured`/`detail`）暗色毛玻璃工具条契约、可注入 `assetBaseUrl` 与不可变版本路径、显式 `dispose()` 清理及可直通体检的 `exhibit.json` + `manifest.json` | ✅ 已可用 |
-| [`exhibit-publish`](skills/exhibit-publish/SKILL.md) | 通用 AI 展品组件化封装与展馆上架工作流（3D / 2.5D / Live2D / 多媒体作品） | `exhibit_audit.py` 组件契约体检（`assetBaseUrl` 注入、`manifest.json` 断链检查、`exhibit.json` schema 与 `i18n.en`、`SET_LOCALE`/`locale` 双语同步、WebGL/音频 `dispose()` 生命周期与零敏感扫描）、`scaffold-manifest`（`exhibit.json`）及 `stage-bundle` 纯运行时媒体包与 SHA-256 报告 | ✅ 已可用 |
+| [`exhibit-init`](skills/exhibit-init/SKILL.md) | AI 互动展品工程初始化与脚手架（默认推荐 `iframe` 或 `native` 模式） | `exhibit_init.py` 一键生成原生 `zh`/`en` 双语（`INIT.locale` + `SET_LOCALE`）、双舞台（`featured`/`detail`）暗色毛玻璃工具条契约、可注入 `assetBaseUrl` 与不可变版本路径、`iframe` 版本化 `_shared/vendor` `importmap` + `export-shared-vendor.mjs` 共享依赖导出、显式 `dispose()` 清理及可直通体检的 `exhibit.json` + `manifest.json` | ✅ 已可用 |
+| [`exhibit-publish`](skills/exhibit-publish/SKILL.md) | 通用 AI 展品组件化封装与展馆上架工作流（3D / 2.5D / Live2D / 多媒体作品） | `exhibit_audit.py` 组件契约体检（`assetBaseUrl` 注入、`manifest.json` 断链检查、`exhibit.json` schema 与 `i18n.en`、`SET_LOCALE`/`locale` 双语同步、`iframe` 共享依赖 `importmap` 校验、WebGL/音频 `dispose()` 生命周期与零敏感扫描）、`scaffold-manifest`（`exhibit.json`）及 `stage-bundle` 纯运行时媒体包与 SHA-256 报告 | ✅ 已可用 |
 
 ---
 

@@ -82,6 +82,7 @@ SKIP_DIRS = {
     ".git",
     "node_modules",
     "dist",
+    "dist-vendor",
     "build",
     ".vite",
     "coverage",
@@ -426,11 +427,14 @@ def cmd_audit(args: argparse.Namespace) -> int:
 
     # Check Vite relative base if vite.config.* exists
     vite_base_ok: bool | None = None
+    vite_cfg_txt = ""
+    vite_cfg_name = ""
     for cfg_name in ("vite.config.ts", "vite.config.js", "vite.config.mts", "vite.config.mjs"):
         cfg_path = src_dir / cfg_name
         if cfg_path.is_file():
-            cfg_txt = read_text_safely(cfg_path) or ""
-            vite_base_ok = bool(re.search(r"""base\s*:\s*['"]\./['"]""", cfg_txt))
+            vite_cfg_name = cfg_name
+            vite_cfg_txt = read_text_safely(cfg_path) or ""
+            vite_base_ok = bool(re.search(r"""base\s*:\s*['"]\./['"]""", vite_cfg_txt))
             if not vite_base_ok:
                 warnings.append(
                     f"{cfg_name} does not declare `base: './'` — relative base is recommended for subpath/embedded builds"
@@ -442,6 +446,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
     exhibit_card_ok: bool | None = None
     exhibit_i18n_en: bool | None = None
     exhibit_i18n_specs_parity: bool | None = None
+    is_iframe_exhibit = (src_dir / "embed.html").is_file()
     if exhibit_card_path.is_file():
         try:
             card_data = json.loads(exhibit_card_path.read_text(encoding="utf-8"))
@@ -450,6 +455,8 @@ def cmd_audit(args: argparse.Namespace) -> int:
             card_data = None
             exhibit_card_ok = False
         if isinstance(card_data, dict):
+            if card_data.get("mode") == "iframe":
+                is_iframe_exhibit = True
             has_schema = card_data.get("schemaVersion") == 1
             has_modes = isinstance(card_data.get("modes"), list) and len(card_data["modes"]) > 0
             i18n_obj = card_data.get("i18n") if isinstance(card_data.get("i18n"), dict) else None
@@ -480,7 +487,39 @@ def cmd_audit(args: argparse.Namespace) -> int:
                 else:
                     exhibit_i18n_specs_parity = True
 
-    # 2c. Multi-language & host locale sync check (SET_LOCALE / locale prop)
+    # 2c. Shared-vendor importmap hygiene for iframe exhibits using Vue/Three
+    uses_heavy_vendor = any(
+        re.search(r"""(?:from\s+|import\s*\(\s*)['"](?:vue|three(?:/[^'"]*)?)['"]""", txt)
+        for _, txt in all_code_texts
+    )
+    shared_vendor_ready: bool | None = None
+    if is_iframe_exhibit and uses_heavy_vendor and vite_cfg_txt:
+        has_importmap_cfg = ("importmap" in vite_cfg_txt or "VITE_SHARED_VENDOR_BASE" in vite_cfg_txt) and (
+            "external" in vite_cfg_txt
+        )
+        dist_embed = src_dir / "dist" / "embed.html"
+        dist_importmap_ok = True
+        if dist_embed.is_file():
+            embed_txt = read_text_safely(dist_embed) or ""
+            im_match = re.search(r"""type\s*=\s*['"]importmap['"]""", embed_txt)
+            mod_match = re.search(r"""type\s*=\s*['"]module['"]""", embed_txt)
+            if im_match is None:
+                dist_importmap_ok = False
+                warnings.append(
+                    "dist/embed.html is missing `<script type=\"importmap\">` for shared vendor resolution"
+                )
+            elif mod_match is not None and im_match.start() > mod_match.start():
+                dist_importmap_ok = False
+                warnings.append(
+                    "dist/embed.html declares `<script type=\"importmap\">` after `<script type=\"module\">` — importmap must precede module scripts"
+                )
+        shared_vendor_ready = has_importmap_cfg and dist_importmap_ok
+        if not has_importmap_cfg:
+            warnings.append(
+                f"{vite_cfg_name} does not configure shared-vendor `importmap` + `external` for iframe build — prefer versioned `_shared/vendor` to avoid duplicating Vue/Three bundles"
+            )
+
+    # 2d. Multi-language & host locale sync check (SET_LOCALE / locale prop)
     has_locale_sync = any(
         ("SET_LOCALE" in txt or "locale" in txt) for _, txt in all_code_texts
     )
@@ -533,6 +572,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
             else has_any_cleanup,
             "uses_webgl_or_audio": uses_webgl_or_audio,
             "vite_relative_base": vite_base_ok,
+            "shared_vendor_ready": shared_vendor_ready,
             "exhibit_json_valid": exhibit_card_ok,
             "exhibit_i18n_en": exhibit_i18n_en,
             "exhibit_i18n_specs_parity": exhibit_i18n_specs_parity,
