@@ -404,6 +404,38 @@ class TestExhibitPublishScaffoldAndBundle(unittest.TestCase):
             )
             self.assertEqual(proc2.returncode, 2)
 
+    def test_discover_ranks_exhibits_by_recent_activity(self) -> None:
+        import os
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            old_proj = create_valid_exhibit_project(root / "mk-old-house")
+            (old_proj / "exhibit.json").write_text(
+                json.dumps({"id": "old-house", "title": "老房子", "version": "v1.0.0", "mode": "iframe"}),
+                encoding="utf-8",
+            )
+            ancient = 1_600_000_000.0
+            for p in old_proj.rglob("*"):
+                if p.is_file():
+                    os.utime(p, (ancient, ancient))
+
+            active_proj = create_valid_exhibit_project(root / "mk-sketch-house")
+            (active_proj / "exhibit.json").write_text(
+                json.dumps({"id": "sketch-house", "title": "手绘微缩小屋", "version": "v1.0.0", "mode": "iframe"}),
+                encoding="utf-8",
+            )
+            (root / "random-notes").mkdir()
+            (root / "random-notes" / "README.md").write_text("notes\n", encoding="utf-8")
+
+            proc = run_cli("discover", "--root", str(root), "--json")
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            report = json.loads(proc.stdout)
+            self.assertEqual(report["count"], 2)
+            self.assertEqual(report["exhibits"][0]["dir"], "mk-sketch-house")
+            self.assertEqual(report["exhibits"][0]["title"], "手绘微缩小屋")
+            self.assertEqual(report["exhibits"][1]["dir"], "mk-old-house")
+            self.assertNotIn(str(root), proc.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
