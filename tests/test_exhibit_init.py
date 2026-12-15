@@ -1,0 +1,118 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+INIT_SCRIPT = ROOT / "skills" / "exhibit-init" / "scripts" / "exhibit_init.py"
+AUDIT_SCRIPT = ROOT / "skills" / "exhibit-publish" / "scripts" / "exhibit_audit.py"
+
+
+class TestExhibitInitAndAuditIntegration(unittest.TestCase):
+    def _run(self, script: Path, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(script), *args],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_scaffold_iframe_exhibit_passes_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "starlight-lantern"
+            res = self._run(
+                INIT_SCRIPT,
+                "init",
+                "--out",
+                str(out),
+                "--id",
+                "starlight-lantern",
+                "--title",
+                "星光提灯",
+                "--title-en",
+                "Starlight Lantern",
+                "--mode",
+                "iframe",
+                "--category",
+                "interactive",
+                "--version",
+                "v1.0.0",
+                "--json",
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            init_report = json.loads(res.stdout)
+            self.assertEqual(init_report["status"], "ok")
+            self.assertTrue((out / "embed.html").is_file())
+            self.assertTrue((out / "src" / "bridge.ts").is_file())
+            self.assertIn("SET_LOCALE", (out / "src" / "bridge.ts").read_text(encoding="utf-8"))
+
+            card = json.loads((out / "exhibit.json").read_text(encoding="utf-8"))
+            self.assertEqual(card["schemaVersion"], 1)
+            self.assertEqual(card["i18n"]["version"], 1)
+            self.assertEqual(card["i18n"]["cn"]["title"], "星光提灯")
+            self.assertEqual(card["i18n"]["en"]["title"], "Starlight Lantern")
+            self.assertEqual(len(card["i18n"]["cn"]["specs"]), len(card["i18n"]["en"]["specs"]))
+            self.assertIn("creatorNotes", card["i18n"]["cn"])
+            self.assertIn("creatorNotes", card["i18n"]["en"])
+            self.assertIn("interactive", card["modes"])
+
+            audit_res = self._run(AUDIT_SCRIPT, "audit", "--src", str(out), "--json")
+            self.assertEqual(audit_res.returncode, 0, audit_res.stdout + audit_res.stderr)
+            audit_report = json.loads(audit_res.stdout)
+            self.assertEqual(audit_report["status"], "pass")
+            self.assertTrue(audit_report["checks"]["exhibit_json_valid"])
+            self.assertTrue(audit_report["checks"]["exhibit_i18n_en"])
+            self.assertTrue(audit_report["checks"]["exhibit_i18n_specs_parity"])
+            self.assertTrue(audit_report["checks"]["locale_sync_ready"])
+            self.assertEqual(audit_report["errors"], [])
+
+    def test_scaffold_native_exhibit_passes_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "paper-crane"
+            res = self._run(
+                INIT_SCRIPT,
+                "init",
+                "--out",
+                str(out),
+                "--id",
+                "paper-crane",
+                "--title",
+                "折纸仙鹤",
+                "--mode",
+                "native",
+                "--category",
+                "3d",
+                "--json",
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertFalse((out / "embed.html").exists())
+            self.assertFalse((out / "src" / "bridge.ts").exists())
+            self.assertTrue((out / "src" / "components" / "PaperCraneStage.vue").is_file())
+
+            audit_res = self._run(AUDIT_SCRIPT, "audit", "--src", str(out), "--json")
+            self.assertEqual(audit_res.returncode, 0, audit_res.stdout + audit_res.stderr)
+            audit_report = json.loads(audit_res.stdout)
+            self.assertEqual(audit_report["status"], "pass")
+            self.assertTrue(audit_report["checks"]["exhibit_json_valid"])
+            self.assertTrue(audit_report["checks"]["exhibit_i18n_en"])
+            self.assertTrue(audit_report["checks"]["locale_sync_ready"])
+
+    def test_invalid_slug_returns_exit_2(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            res = self._run(
+                INIT_SCRIPT,
+                "init",
+                "--out",
+                str(Path(tmp) / "bad"),
+                "--id",
+                "Bad Slug!",
+                "--title",
+                "非法名称",
+            )
+            self.assertEqual(res.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

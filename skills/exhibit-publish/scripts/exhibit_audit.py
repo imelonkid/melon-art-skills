@@ -437,6 +437,61 @@ def cmd_audit(args: argparse.Namespace) -> int:
                 )
             break
 
+    # 2b. Optional exhibit.json schema, single-source i18n & CN/EN specs parity check
+    exhibit_card_path = src_dir / "exhibit.json"
+    exhibit_card_ok: bool | None = None
+    exhibit_i18n_en: bool | None = None
+    exhibit_i18n_specs_parity: bool | None = None
+    if exhibit_card_path.is_file():
+        try:
+            card_data = json.loads(exhibit_card_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"Failed to parse exhibit.json: {exc}")
+            card_data = None
+            exhibit_card_ok = False
+        if isinstance(card_data, dict):
+            has_schema = card_data.get("schemaVersion") == 1
+            has_modes = isinstance(card_data.get("modes"), list) and len(card_data["modes"]) > 0
+            i18n_obj = card_data.get("i18n") if isinstance(card_data.get("i18n"), dict) else None
+            cn_meta = i18n_obj.get("cn") if isinstance(i18n_obj, dict) else None
+            en_meta = i18n_obj.get("en") if isinstance(i18n_obj, dict) else None
+            exhibit_i18n_en = isinstance(en_meta, dict) and bool(en_meta.get("title"))
+            exhibit_card_ok = has_schema and has_modes
+            if not has_schema:
+                warnings.append("exhibit.json is missing `schemaVersion: 1`")
+            if not has_modes:
+                warnings.append("exhibit.json is missing non-empty `modes` array (e.g. ['cover', 'interactive'])")
+            if not exhibit_i18n_en:
+                warnings.append("exhibit.json is missing `i18n.en.title` metadata for bilingual galleries")
+
+            cn_specs = cn_meta.get("specs") if isinstance(cn_meta, dict) else None
+            en_specs = en_meta.get("specs") if isinstance(en_meta, dict) else None
+            if cn_specs is not None or en_specs is not None:
+                if not isinstance(cn_specs, list) or not isinstance(en_specs, list):
+                    exhibit_i18n_specs_parity = False
+                    warnings.append(
+                        "exhibit.json `i18n.cn.specs` and `i18n.en.specs` must both be arrays when specs are declared"
+                    )
+                elif len(cn_specs) != len(en_specs):
+                    exhibit_i18n_specs_parity = False
+                    warnings.append(
+                        f"exhibit.json i18n specs parity mismatch: cn has {len(cn_specs)} row(s) vs en has {len(en_specs)} row(s)"
+                    )
+                else:
+                    exhibit_i18n_specs_parity = True
+
+    # 2c. Multi-language & host locale sync check (SET_LOCALE / locale prop)
+    has_locale_sync = any(
+        ("SET_LOCALE" in txt or "locale" in txt) for _, txt in all_code_texts
+    )
+    is_bilingual_or_iframe = exhibit_card_path.is_file() or any(
+        "postMessage" in txt for _, txt in all_code_texts
+    )
+    if all_code_texts and is_bilingual_or_iframe and not has_locale_sync:
+        warnings.append(
+            "No `SET_LOCALE` handler or `locale` prop detected — add zh/en host locale sync for bilingual galleries"
+        )
+
     # 3. Secret & personal absolute path scan across project text files
     leak_hits: list[str] = []
     for fpath in iter_project_files(src_dir):
@@ -478,6 +533,10 @@ def cmd_audit(args: argparse.Namespace) -> int:
             else has_any_cleanup,
             "uses_webgl_or_audio": uses_webgl_or_audio,
             "vite_relative_base": vite_base_ok,
+            "exhibit_json_valid": exhibit_card_ok,
+            "exhibit_i18n_en": exhibit_i18n_en,
+            "exhibit_i18n_specs_parity": exhibit_i18n_specs_parity,
+            "locale_sync_ready": has_locale_sync,
             "zero_leaks_or_personal_paths": len(leak_hits) == 0,
         },
         "stats": {
