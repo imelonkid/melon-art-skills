@@ -91,16 +91,16 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
    - 组件在 `onBeforeUnmount`（或自定义元素的 `disconnectedCallback`）中可靠调用 `dispose()`。
 4. **友好降级与状态呈现**：
    - 检测 WebGL 可用性，无硬件加速时呈现温和降级提示卡而非白屏报错；加载态与网络失败态均在组件容器内收敛展示。
-5. **首页主推舞台工具条与相对构建兼容**：
+5. **首页主推舞台工具条、相对构建与共享依赖 `importmap`**：
    - `featured` 主推舞台右下统一采用暗色毛玻璃悬浮胶囊 + 香槟金 `#f2c572` 选中态；左下轻提示仅用于非显性画布手势，按钮驱动舞台省略左下提示。
-   - 若独立仓库使用 Vite，保持 `base: './'` 相对路径构建，保证独立预览与子路径嵌入行为一致。
+   - 若独立仓库使用 Vite，保持 `base: './'` 相对路径构建，保证独立预览与子路径嵌入行为一致；使用 `vue` / `three` 等重型运行时的 `iframe` 展品应在 `build` 阶段外置这些依赖并在 `embed.html` 顶部注入 `<script type="importmap">`（默认 `VITE_SHARED_VENDOR_BASE='../../_shared/vendor'`，指向不可变版本路径 `works/_shared/vendor/<pkg>/<exact-version>/`），避免每个展品重复打包一份框架。
 
 改造完成后再次运行 `exhibit_audit.py audit`，确保退出码为 `0`（零硬性错误）。
 
 ### Phase 3：媒体分发与展馆上架（默认免发版 B 端后台发布）
-1. **整理并上传纯运行时媒体包**：
+1. **整理并上传纯运行时媒体包与版本化共享依赖**：
    - 运行 `exhibit_audit.py stage-bundle --src <exhibit_project_dir> --manifest <rel_manifest> --out <bundle_dir>`，仅拷贝 `manifest.json` 实际引用的运行时文件并生成带 SHA-256 校验信息的 `bundle-report.json`（自动排除 `assets-source/` 原始稿与未引用冗余文件）。
-   - 将 `<bundle_dir>`（以及 `iframe` 展品独立构建产物与 16:9 CORS 封面图）上传至对象存储 / CDN 不可变版本目录 `works/<id>/<version>/`，并记录公开只读基址。
+   - 将 `<bundle_dir>`（以及 `iframe` 展品独立构建产物与 16:9 CORS 封面图）上传至对象存储 / CDN 不可变版本目录 `works/<id>/<version>/`；若使用 `importmap` 共享运行时，运行 `node scripts/export-shared-vendor.mjs` 并将 `dist-vendor/` 中新增版本同步至 `works/_shared/vendor/<pkg>/<exact-version>/`（强缓存复用，多展品零重复下载），并记录公开只读基址。
 2. **默认路径 — 免主站发版 B 端后台发布（适用于所有 `iframe` 展品及复用已有 `native` 渲染器的作品）**：
    - 登录展馆 B 端管理后台 → 新建或编辑作品草稿，录入单源 `cn` / `en` 双语文案（`title`、`subtitle`、`summary`、`specs`、`creatorNotes`）、16:9 封面图与 `works/<id>/<version>/` 媒体/入口地址；
    - 在后台「实时预览」抽屉中分别核对中/英文 C 端首页舞台与详情页效果；
@@ -132,7 +132,7 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
 
 ## 4. 上架前自检清单
 
-- [ ] `exhibit_audit.py audit --src <exhibit_project_dir>` 退出码为 `0`（零断链、中英文 `specs` 对齐、零硬编码本机路径、零敏感信息）。
+- [ ] `exhibit_audit.py audit --src <exhibit_project_dir>` 退出码为 `0`（零断链、中英文 `specs` 对齐、`iframe` 共享依赖 `importmap` 就绪、零硬编码本机路径、零敏感信息）。
 - [ ] 封面图为 16:9 比例且静态托管已开启只读 CORS，兼容 Canvas 2D 社交分享海报与动态 OG 卡片。
 - [ ] Stage 组件已暴露 `assetBaseUrl` prop，容器自适应父容器（无 `100vw`/`100vh` 锁死），首页 `featured` 工具条符合暗色毛玻璃 + 香槟金 `#f2c572` 规范。
 - [ ] WebGL / Canvas / Audio / ResizeObserver / 全局事件监听均在组件卸载时完整释放，连续进出详情页 3 次无上下文泄漏。

@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -46,7 +47,16 @@ class TestExhibitInitAndAuditIntegration(unittest.TestCase):
             self.assertEqual(init_report["status"], "ok")
             self.assertTrue((out / "embed.html").is_file())
             self.assertTrue((out / "src" / "bridge.ts").is_file())
+            self.assertTrue((out / "scripts" / "export-shared-vendor.mjs").is_file())
             self.assertIn("SET_LOCALE", (out / "src" / "bridge.ts").read_text(encoding="utf-8"))
+            vite_cfg = (out / "vite.config.ts").read_text(encoding="utf-8")
+            self.assertIn("VITE_SHARED_VENDOR_BASE", vite_cfg)
+            self.assertIn("importmap", vite_cfg)
+            self.assertIn("external", vite_cfg)
+            stage_vue = (out / "src" / "components" / "StarlightLanternStage.vue").read_text(encoding="utf-8")
+            self.assertIn('data-component="StarlightLanternStage"', stage_vue)
+            self.assertNotIn(':data-component=""', stage_vue)
+            self.assertIn("dist-vendor/", (out / ".gitignore").read_text(encoding="utf-8"))
 
             card = json.loads((out / "exhibit.json").read_text(encoding="utf-8"))
             self.assertEqual(card["schemaVersion"], 1)
@@ -66,6 +76,8 @@ class TestExhibitInitAndAuditIntegration(unittest.TestCase):
             self.assertTrue(audit_report["checks"]["exhibit_i18n_en"])
             self.assertTrue(audit_report["checks"]["exhibit_i18n_specs_parity"])
             self.assertTrue(audit_report["checks"]["locale_sync_ready"])
+            self.assertTrue(audit_report["checks"]["shared_vendor_ready"])
+            self.assertEqual(audit_report["warnings"], [])
             self.assertEqual(audit_report["errors"], [])
 
     def test_scaffold_native_exhibit_passes_audit(self) -> None:
@@ -89,6 +101,7 @@ class TestExhibitInitAndAuditIntegration(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertFalse((out / "embed.html").exists())
             self.assertFalse((out / "src" / "bridge.ts").exists())
+            self.assertFalse((out / "scripts" / "export-shared-vendor.mjs").exists())
             self.assertTrue((out / "src" / "components" / "PaperCraneStage.vue").is_file())
 
             audit_res = self._run(AUDIT_SCRIPT, "audit", "--src", str(out), "--json")
@@ -98,6 +111,8 @@ class TestExhibitInitAndAuditIntegration(unittest.TestCase):
             self.assertTrue(audit_report["checks"]["exhibit_json_valid"])
             self.assertTrue(audit_report["checks"]["exhibit_i18n_en"])
             self.assertTrue(audit_report["checks"]["locale_sync_ready"])
+            self.assertIsNone(audit_report["checks"]["shared_vendor_ready"])
+            self.assertEqual(audit_report["warnings"], [])
 
     def test_invalid_slug_returns_exit_2(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -112,6 +127,52 @@ class TestExhibitInitAndAuditIntegration(unittest.TestCase):
                 "非法名称",
             )
             self.assertEqual(res.returncode, 2)
+
+    def test_generated_export_shared_vendor_safe_out_merge(self) -> None:
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node not available")
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "starlight-lantern"
+            res = self._run(
+                INIT_SCRIPT,
+                "init",
+                "--out",
+                str(out),
+                "--id",
+                "starlight-lantern",
+                "--title",
+                "星光提灯",
+                "--mode",
+                "iframe",
+                "--json",
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+
+            shared_dir = Path(tmp) / "shared-vendor"
+            sibling = shared_dir / "three" / "0.187.0" / "keep.js"
+            sibling.parent.mkdir(parents=True)
+            sibling.write_text("export const keep = true;\n", encoding="utf-8")
+
+            script = out / "scripts" / "export-shared-vendor.mjs"
+            proc = subprocess.run(
+                [node, str(script), "--out", str(shared_dir)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertTrue(sibling.is_file(), "--out without --clean must preserve sibling vendor files")
+            self.assertTrue((shared_dir / "vendor-manifest.json").is_file())
+
+            proc_clean = subprocess.run(
+                [node, str(script), "--out", str(shared_dir), "--clean"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc_clean.returncode, 0, proc_clean.stdout + proc_clean.stderr)
+            self.assertFalse(sibling.exists(), "--out with --clean should clean target directory")
 
 
 if __name__ == "__main__":

@@ -217,6 +217,81 @@ class TestExhibitPublishAudit(unittest.TestCase):
             self.assertFalse(report["checks"]["exhibit_i18n_specs_parity"])
             self.assertTrue(any("specs parity mismatch" in w for w in report["warnings"]))
 
+    def test_audit_warns_on_iframe_missing_shared_vendor_importmap(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = create_valid_exhibit_project(Path(td) / "demo-iframe-novendor")
+            (proj / "embed.html").write_text(
+                "<!doctype html><html><body><div id='app'></div></body></html>\n",
+                encoding="utf-8",
+            )
+            proc = run_cli("audit", "--src", str(proj), "--json")
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            report = json.loads(proc.stdout)
+            self.assertFalse(report["checks"]["shared_vendor_ready"])
+            self.assertTrue(any("importmap" in w for w in report["warnings"]))
+
+    def test_audit_validates_dist_embed_importmap_ordering(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = create_valid_exhibit_project(Path(td) / "demo-iframe-order")
+            (proj / "embed.html").write_text(
+                "<!doctype html><html><body><div id='app'></div></body></html>\n",
+                encoding="utf-8",
+            )
+            (proj / "vite.config.ts").write_text(
+                "import { defineConfig } from 'vite';\n"
+                "export default defineConfig({ base: './', build: { rollupOptions: { external: ['vue', 'three'] } } });\n"
+                "// VITE_SHARED_VENDOR_BASE importmap\n",
+                encoding="utf-8",
+            )
+            (proj / "dist").mkdir()
+            # Bad order: module before importmap
+            (proj / "dist" / "embed.html").write_text(
+                '<script type="module" src="./a.js"></script><script type="importmap">{}</script>\n',
+                encoding="utf-8",
+            )
+            proc = run_cli("audit", "--src", str(proj), "--json")
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            report = json.loads(proc.stdout)
+            self.assertFalse(report["checks"]["shared_vendor_ready"])
+            self.assertTrue(any("must precede module scripts" in w for w in report["warnings"]))
+
+            # Good order: single-quoted importmap before module
+            (proj / "dist" / "embed.html").write_text(
+                "<script type='importmap'>{}</script><script type='module' src='./a.js'></script>\n",
+                encoding="utf-8",
+            )
+            proc2 = run_cli("audit", "--src", str(proj), "--json")
+            self.assertEqual(proc2.returncode, 0, proc2.stdout + proc2.stderr)
+            report2 = json.loads(proc2.stdout)
+            self.assertTrue(report2["checks"]["shared_vendor_ready"])
+            self.assertEqual(report2["warnings"], [])
+
+    def test_audit_detects_dynamic_import_heavy_vendor_in_iframe(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = create_valid_exhibit_project(Path(td) / "demo-dynamic-import")
+            (proj / "embed.html").write_text(
+                "<!doctype html><html><body><div id='app'></div></body></html>\n",
+                encoding="utf-8",
+            )
+            (proj / "src" / "engine" / "BookScene.ts").write_text(
+                "export async function load() { return import('three'); }\n"
+                "export function dispose() { cancelAnimationFrame(0); }\n",
+                encoding="utf-8",
+            )
+            (proj / "src" / "components" / "ScrollStage.vue").write_text(
+                "<script setup lang='ts'>\n"
+                "const props = { assetBaseUrl: './book' };\n"
+                "const onBeforeUnmount = () => {};\n"
+                "</script>\n"
+                "<template><div>{{ props.assetBaseUrl }}</div></template>\n",
+                encoding="utf-8",
+            )
+            proc = run_cli("audit", "--src", str(proj), "--json")
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            report = json.loads(proc.stdout)
+            self.assertFalse(report["checks"]["shared_vendor_ready"])
+            self.assertTrue(any("importmap" in w for w in report["warnings"]))
+
     def test_audit_fails_on_missing_src_dir(self) -> None:
         proc = run_cli("audit", "--src", "/nonexistent/exhibit/dir")
         self.assertEqual(proc.returncode, 2)
