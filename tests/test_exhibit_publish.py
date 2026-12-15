@@ -183,6 +183,40 @@ class TestExhibitPublishAudit(unittest.TestCase):
             self.assertTrue(any("100vw/100vh" in w for w in report["warnings"]))
             self.assertTrue(any("Oversized runtime asset" in w for w in report["warnings"]))
 
+    def test_audit_warns_on_i18n_specs_parity_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            proj = create_valid_exhibit_project(Path(td) / "demo-specs-mismatch")
+            exhibit_card = {
+                "schemaVersion": 1,
+                "id": "demo-scroll",
+                "modes": ["cover", "interactive"],
+                "i18n": {
+                    "version": 1,
+                    "cn": {
+                        "title": "演示长卷",
+                        "specs": [
+                            {"label": "类型", "value": "3d"},
+                            {"label": "引擎", "value": "Three.js"},
+                        ],
+                    },
+                    "en": {
+                        "title": "Demo Scroll",
+                        "specs": [
+                            {"label": "Category", "value": "3d"},
+                        ],
+                    },
+                },
+            }
+            (proj / "exhibit.json").write_text(
+                json.dumps(exhibit_card, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            proc = run_cli("audit", "--src", str(proj), "--json")
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            report = json.loads(proc.stdout)
+            self.assertFalse(report["checks"]["exhibit_i18n_specs_parity"])
+            self.assertTrue(any("specs parity mismatch" in w for w in report["warnings"]))
+
     def test_audit_fails_on_missing_src_dir(self) -> None:
         proc = run_cli("audit", "--src", "/nonexistent/exhibit/dir")
         self.assertEqual(proc.returncode, 2)

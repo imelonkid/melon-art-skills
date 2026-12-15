@@ -1,6 +1,6 @@
 ---
 name: exhibit-publish
-description: 通用 AI 展品组件化封装与展馆上架工作流，适用于「发布新展品」「上架展馆」「组件化上架」「把作品做成展馆组件」「exhibit-publish」等场景：对独立互动/3D/2.5D/Live2D/图文作品执行组件契约体检（assetBaseUrl 注入、声明式 manifest.json、WebGL/音频生命周期清理与零敏感信息检查）、生成通用展品卡片清单（exhibit.json）与运行时媒体交付包，并完成展馆组件集成与实机交互验收。不用于从零生图或角色三视图制作（改用 ai-image-studio）、多镜头动态影片生产与剪辑（改用 ai-video-studio）、2.5D 单图深度/法线重打光资产提取（改用 ai-relight-studio）或 Live2D 15/31 层角色拆件（改用 ai-live2d-studio）。
+description: 通用 AI 展品组件化封装与展馆上架工作流，适用于「发布新展品」「上架展馆」「组件化上架」「把作品做成展馆组件」「exhibit-publish」等场景：对独立互动/3D/2.5D/Live2D/图文作品执行组件契约体检（assetBaseUrl 注入、声明式 manifest.json、exhibit.json schema 与 i18n.en、SET_LOCALE/locale 双语同步、WebGL/音频生命周期清理与零敏感信息检查）、生成通用展品卡片清单（exhibit.json）与运行时媒体交付包，并完成展馆组件集成与实机交互验收。不用于从零初始化新展品工程骨架（改用 exhibit-init）、从零生图或角色三视图制作（改用 ai-image-studio）、多镜头动态影片生产与剪辑（改用 ai-video-studio）、2.5D 单图深度/法线重打光资产提取（改用 ai-relight-studio）或 Live2D 15/31 层角色拆件（改用 ai-live2d-studio）。
 ---
 
 # exhibit-publish（展品组件化封装与展馆上架工作流）
@@ -8,10 +8,11 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
 > [!IMPORTANT]
 > **最高优先级红线（始终生效）**：
 > 1. **组件契约优先，不整站硬拷**：独立作品必须拆分为「纯引擎 + 可复用 Stage 组件（如 `<Work>Stage.vue`）+ 声明式 `manifest.json`」，严禁把独立 `App.vue` 全局外壳、`100vw/100vh` 锁死布局或硬编码根路径直接揉进展馆。
-> 2. **媒体基址必须可注入（`assetBaseUrl`）**：组件内所有贴图、视频、音频、清单路径一律经 `assetBaseUrl` 解析，支持本地 `./` 与远端 CDN/对象存储零代码切换，禁止写死本机路径或私有桶名。
-> 3. **WebGL/音频生命周期严格回收**：组件卸载（`onBeforeUnmount` / `disconnectedCallback`）必须释放 Renderer、Geometry、Texture、ResizeObserver、AudioContext 与全局事件监听，杜绝展馆多次进出详情页导致 WebGL Context 泄漏。
-> 4. **开源与零敏感红线**：展品清单、教程片段与组件代码中严禁残留 API Key、私有域名、主机坐标、个人订阅账单或本机绝对路径。
-> 5. **先体检再上架，先实机再发版**：上架展馆前必须过 `exhibit_audit.py` 组件契约体检与素材完整性校验，集成后必须在展馆详情页实机验证桌面/移动视图零 404、零控制台报错。
+> 2. **媒体基址必须可注入（`assetBaseUrl`）与 16:9 CORS 封面**：组件内所有贴图、视频、音频、清单路径一律经 `assetBaseUrl` 解析，支持本地 `./` 与远端 CDN/对象存储不可变版本路径（`works/<id>/<version>/`）零代码切换，禁止写死本机路径或私有桶名；正式封面图须为 **16:9 比例** 且配置只读 CORS（`Access-Control-Allow-Origin`），确保 Canvas 2D 社交分享海报与动态 OG 卡片可跨域绘制。
+> 3. **首页主推舞台工具条原则**：首页 `featured` 模式右下使用暗色半透明毛玻璃胶囊（dark frosted-glass capsule）+ 香槟金选中态（`#f2c572`）；左下操作提示**仅用于非显性画布手势**（如鼠标移灯、拖拽视角），按钮自解释的舞台一律省略左下提示。
+> 4. **WebGL/音频生命周期严格回收**：组件卸载（`onBeforeUnmount` / `disconnectedCallback`）必须释放 Renderer、Geometry、Texture、ResizeObserver、AudioContext 与全局事件监听，杜绝展馆多次进出详情页导致 WebGL Context 泄漏。
+> 5. **开源与零敏感红线**：展品清单、教程片段与组件代码中严禁残留 API Key、私有域名、主机坐标、个人订阅账单或本机绝对路径。
+> 6. **先体检再上架，先实机再发版**：上架展馆前必须过 `exhibit_audit.py` 组件契约体检与素材完整性校验，发布后必须在展馆详情页实机验证桌面/移动视图零 404、零控制台报错。
 
 通过「**组件契约体检 → 可复用 Stage 封装 → 纯运行时媒体打包与展馆注册 → 实机构建与防泄漏验收**」四阶段闭环，将任意独立创作的 3D / 2.5D / Live2D / 多媒体互动作品平滑转化为可嵌入数字展馆的高质量展品组件。
 
@@ -69,6 +70,9 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
 1. 确认目标展品源码目录 `<exhibit_project_dir>`、展品唯一标识 `<work_slug>`（小写字母/数字/连字符）以及媒体分类（`interactive` / `3d` / `relight` / `live2d` / `image` / `video`）。
 2. 运行 `exhibit_audit.py audit --src <exhibit_project_dir> --json` 进行契约初检，重点核对：
    - `manifest.json` 语法合法，且所有声明的相对媒体路径在磁盘上真实存在（零断链）；
+   - 若存在 `exhibit.json`，核对 `schemaVersion: 1`、`modes` 数组、单源 `i18n: { version: 1, cn: { title, subtitle, summary, specs, creatorNotes }, en: { ... } }` 与中英文 `specs` 行数对齐；
+   - 核对正式封面图为 **16:9 比例**（推荐 `1280×720` 或 `1920×1080` WebP/PNG），且对象存储/CDN 具备只读 CORS 头，兼容 Canvas 2D 社交分享海报与动态 OG 卡片；
+   - 源码中具备多语言与宿主语言同步支持（`iframe` 模式监听 `SET_LOCALE`，`native` 模式接收 `locale` prop）；
    - 运行时媒体目录中无超体积未压缩原图（超过阈值给出告警，建议转为 WebP 或合理缩放）；
    - 源码与清单中无本机绝对路径（`/Users/...`、`/home/...`、`C:\Users\...`）与敏感凭据残留。
 3. 运行 `exhibit_audit.py scaffold-manifest` 生成标准化 `exhibit.json`，梳理展品标题、副标题、封面图、组件入口名与默认 `assetBaseUrl`。
@@ -87,20 +91,22 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
    - 组件在 `onBeforeUnmount`（或自定义元素的 `disconnectedCallback`）中可靠调用 `dispose()`。
 4. **友好降级与状态呈现**：
    - 检测 WebGL 可用性，无硬件加速时呈现温和降级提示卡而非白屏报错；加载态与网络失败态均在组件容器内收敛展示。
-5. **相对构建兼容**：
+5. **首页主推舞台工具条与相对构建兼容**：
+   - `featured` 主推舞台右下统一采用暗色毛玻璃悬浮胶囊 + 香槟金 `#f2c572` 选中态；左下轻提示仅用于非显性画布手势，按钮驱动舞台省略左下提示。
    - 若独立仓库使用 Vite，保持 `base: './'` 相对路径构建，保证独立预览与子路径嵌入行为一致。
 
 改造完成后再次运行 `exhibit_audit.py audit`，确保退出码为 `0`（零硬性错误）。
 
-### Phase 3：展馆组件集成与媒体分发
-1. **同步引擎与 Stage 组件**：
-   - 仅将源项目的纯引擎目录（如 `src/engine/`）、可复用 Stage 组件（如 `src/components/<Work>Stage.vue`）及对应样式同步至目标展馆的展品组件目录；**不要**复制源项目的 `App.vue`、`main.ts` 或 `index.html`。
-   - 在展馆工程中检查依赖版本（如 `three`、`@types/three`）并统一通过展馆包管理器安装。
-2. **整理并分发运行时媒体包**：
+### Phase 3：媒体分发与展馆上架（默认免发版 B 端后台发布）
+1. **整理并上传纯运行时媒体包**：
    - 运行 `exhibit_audit.py stage-bundle --src <exhibit_project_dir> --manifest <rel_manifest> --out <bundle_dir>`，仅拷贝 `manifest.json` 实际引用的运行时文件并生成带 SHA-256 校验信息的 `bundle-report.json`（自动排除 `assets-source/` 原始稿与未引用冗余文件）。
-   - 将 `<bundle_dir>` 交由目标展馆自身的媒体同步脚本或静态托管流程上传至对象存储 / CDN 前缀，并记录最终公开可访问的只读基址。
-3. **登记展馆作品注册表**：
-   - 在目标展馆的作品数据清单/注册表中新增展品条目，配置封面图、分类标签、文案介绍与 `<Work>Stage` 组件挂载点，并通过 `:asset-base-url` 传入展馆环境对应的媒体前缀。
+   - 将 `<bundle_dir>`（以及 `iframe` 展品独立构建产物与 16:9 CORS 封面图）上传至对象存储 / CDN 不可变版本目录 `works/<id>/<version>/`，并记录公开只读基址。
+2. **默认路径 — 免主站发版 B 端后台发布（适用于所有 `iframe` 展品及复用已有 `native` 渲染器的作品）**：
+   - 登录展馆 B 端管理后台 → 新建或编辑作品草稿，录入单源 `cn` / `en` 双语文案（`title`、`subtitle`、`summary`、`specs`、`creatorNotes`）、16:9 封面图与 `works/<id>/<version>/` 媒体/入口地址；
+   - 在后台「实时预览」抽屉中分别核对中/英文 C 端首页舞台与详情页效果；
+   - 打开「发布对比（Publish Diff）」核查中英文变更摘要后点击发布，**无需修改主站代码或重新部署主站**。
+3. **例外路径 — 主站代码 PR 集成（仅用于新增全新 `native` Vue 渲染器）**：
+   - 仅当作品需要全新 `native` Vue 渲染器（如深度共享宿主组件或路由状态）时，才将纯引擎目录（`src/engine/`）与可复用 Stage 组件（`src/components/<Work>Stage.vue`）同步至主站展品组件目录（**不要**复制源项目的 `App.vue`、`main.ts` 或 `index.html`），在主站安装所需依赖并提交 PR 走常规发版；后续内容与素材更新仍通过 B 端后台免发版完成。
 
 ### Phase 4：展馆端构建与实机交互验收
 1. 在目标展馆仓库运行单元测试与生产构建（如 `pnpm test`、`pnpm typecheck`、`pnpm build`），确认零 TypeScript 与打包报错。
@@ -126,8 +132,9 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
 
 ## 4. 上架前自检清单
 
-- [ ] `exhibit_audit.py audit --src <exhibit_project_dir>` 退出码为 `0`（零断链、零硬编码本机路径、零敏感信息）。
-- [ ] Stage 组件已暴露 `assetBaseUrl` prop，且容器尺寸完全自适应父容器（无 `100vw`/`100vh` 锁死）。
+- [ ] `exhibit_audit.py audit --src <exhibit_project_dir>` 退出码为 `0`（零断链、中英文 `specs` 对齐、零硬编码本机路径、零敏感信息）。
+- [ ] 封面图为 16:9 比例且静态托管已开启只读 CORS，兼容 Canvas 2D 社交分享海报与动态 OG 卡片。
+- [ ] Stage 组件已暴露 `assetBaseUrl` prop，容器自适应父容器（无 `100vw`/`100vh` 锁死），首页 `featured` 工具条符合暗色毛玻璃 + 香槟金 `#f2c572` 规范。
 - [ ] WebGL / Canvas / Audio / ResizeObserver / 全局事件监听均在组件卸载时完整释放，连续进出详情页 3 次无上下文泄漏。
-- [ ] 已通过 `exhibit_audit.py stage-bundle` 产出纯运行时媒体交付包与 `bundle-report.json`，未混入原始创作底稿。
-- [ ] 目标展馆端 `test` / `build` 全绿，桌面与移动实机预览零 404、零控制台报错。
+- [ ] 已通过 `exhibit_audit.py stage-bundle` 产出纯运行时媒体交付包与 `bundle-report.json` 并上传至 `works/<id>/<version>/`，未混入原始创作底稿。
+- [ ] 已通过展馆 B 端后台预览 + 双语 Publish Diff 完成免发版上架（若新增 `native` 渲染器，主站 `test` / `build` 全绿），桌面与移动实机预览零 404、零控制台报错。
