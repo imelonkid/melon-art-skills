@@ -437,5 +437,67 @@ class TestExhibitPublishScaffoldAndBundle(unittest.TestCase):
             self.assertNotIn(str(root), proc.stdout)
 
 
+class PublishExhibitScriptTests(unittest.TestCase):
+    PUBLISH_SCRIPT = (
+        Path(__file__).resolve().parent.parent
+        / "skills"
+        / "exhibit-publish"
+        / "scripts"
+        / "publish_exhibit.py"
+    )
+
+    def test_publish_script_help_exits_zero(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, str(self.PUBLISH_SCRIPT), "--help"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("--dry-run", proc.stdout)
+        self.assertIn("--allow-overwrite-draft", proc.stdout)
+
+    def test_merge_vendor_manifests_unions_files_and_packages(self) -> None:
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("publish_exhibit", self.PUBLISH_SCRIPT)
+        assert spec and spec.loader
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        remote = {
+            "schemaVersion": 1,
+            "packages": {"three": {"version": "0.175.0", "entry": "three.module.min.js"}},
+            "files": [
+                {"path": "three/0.175.0/three.module.min.js", "size": 100},
+                {"path": "three/0.175.0/examples/jsm/controls/OrbitControls.js", "size": 50},
+            ],
+        }
+        local = {
+            "schemaVersion": 1,
+            "packages": {
+                "three": {"version": "0.175.0", "svgLoader": "examples/jsm/loaders/SVGLoader.js"},
+                "vue": {"version": "3.5.47"},
+            },
+            "files": [
+                {"path": "three/0.175.0/examples/jsm/loaders/SVGLoader.js", "size": 70},
+                {"path": "vue/3.5.47/vue.runtime.esm-browser.prod.js", "size": 80},
+            ],
+        }
+        merged = mod.merge_vendor_manifests(remote, local)
+        merged_paths = [f["path"] for f in merged["files"]]
+        self.assertEqual(
+            merged_paths,
+            [
+                "three/0.175.0/examples/jsm/controls/OrbitControls.js",
+                "three/0.175.0/examples/jsm/loaders/SVGLoader.js",
+                "three/0.175.0/three.module.min.js",
+                "vue/3.5.47/vue.runtime.esm-browser.prod.js",
+            ],
+        )
+        self.assertIn("vue", merged["packages"])
+        self.assertEqual(merged["packages"]["three"]["entry"], "three.module.min.js")
+        self.assertEqual(merged["packages"]["three"]["svgLoader"], "examples/jsm/loaders/SVGLoader.js")
+
+
 if __name__ == "__main__":
     unittest.main()

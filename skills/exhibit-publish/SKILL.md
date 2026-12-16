@@ -113,6 +113,19 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
 
 ### Phase 3：一键式构建、上传核验与 Admin MCP 草稿上架（默认免主站发版）
 
+> [!TIP]
+> **脱离特定 Agent 的统一执行入口（Antigravity / Codex / Claude Code / 终端通用）**：
+> 本技能同目录自带纯 Python 3 零依赖一键脚本 `scripts/publish_exhibit.py`，可直接串联以下 1–3 步（构建 → 共享依赖导出 → `exhibit_audit.py` 体检 → 不可变版本冲突检测 → `_shared/vendor` 增量上传与 `vendor-manifest.json` 并集合并 → `works/<id>/<version>/` 上传与 CORS 核验 → Streamable HTTP Admin MCP 写草稿与 `preflight_work`）：
+> ```bash
+> # 预演（不写对象存储、不写草稿）
+> zsh -lc 'python3 <skill_dir>/scripts/publish_exhibit.py --dir <exhibit_project_dir> --dry-run'
+> # 正式上传并写入双语草稿 + 服务端 preflight
+> zsh -lc 'python3 <skill_dir>/scripts/publish_exhibit.py --dir <exhibit_project_dir>'
+> ```
+> **通用环境变量约定**（通过 shell 环境变量、加密环境变量管理器或 `--env-file` / `.env.local` 注入，不绑死任何 Agent 专属配置）：
+> - 对象存储：`OSS_BUCKET`、`OSS_ENDPOINT`、`OSS_ACCESS_KEY_ID`、`OSS_ACCESS_KEY_SECRET`，可选 `EXHIBIT_CORS_ORIGIN`；
+> - 展馆 Admin MCP：`EXHIBIT_ADMIN_MCP_URL`、`EXHIBIT_ADMIN_MCP_TOKEN`（脚本内置代理绕过 `ProxyHandler({})`，避免内网 MCP 走本机代理触发 SSL EOF；若需兼容现有配置文件可传 `--mcp-config <path> --mcp-server <name>`）。
+
 对于标准 `iframe` 展品（以及复用已有 `native` 渲染器的作品），Agent 应按以下 4 步连续推进，直至把后台实时预览链接交付给用户：
 
 1. **构建产物与导出版本化共享依赖**：
@@ -120,24 +133,24 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
    - 若展品启用了 `importmap` 共享运行时，执行 `pnpm run export:vendor`（或 `node scripts/export-shared-vendor.mjs`）产出版本化 `dist-vendor/`（含 `vendor-manifest.json`）；若为纯媒体包，使用 `exhibit_audit.py stage-bundle --src <exhibit_project_dir> --manifest <rel_manifest> --out <bundle_dir>` 排除原始底稿。
    - 再次运行 `exhibit_audit.py audit --src <exhibit_project_dir> --json`，确认退出码为 `0`（含 `shared_vendor_ready: true`）。
 
-2. **同步对象存储并核验匿名回读与 CORS**：
-   - 按不可变版本目录约定整理待上传产物：
-     - 共享基础库（仅当目标 `<pkg>/<exact-version>` 尚未上传时同步）：`works/_shared/vendor/<pkg>/<exact-version>/`
-     - 展品不可变版本目录：`works/<id>/<version>/`（务必包含构建产物与根目录 `exhibit.json`，供服务端预检核验）
-   - 调用目标展馆的对象存储同步工具（由用户环境或本机规则提供，本技能不硬编码私有桶名/域名/本机路径），遵循 **「先 `--dry-run` 预览 → 正式上传 → `--verify` 匿名 HEAD 回读与 CORS 核验」** 三步，确认 `.html` / `.js` / `.css` / `.webp` 全部返回 `HTTP 200` 且携带 `Access-Control-Allow-Origin`。
+2. **版本冲突检查、共享依赖增量合并与对象存储同步**：
+   - **不可变版本防覆盖**：`works/<id>/<version>/` 启用 30 天强缓存，**已上线（`live`）版本严禁原地覆盖**；每次更新必须先在 `exhibit.json` 递增版本号（修 bug `v1.0.1`、新功能 `v1.1.0`）；仅尚未上线的同版本草稿允许显式 `--allow-overwrite-draft` 覆盖。
+   - **共享依赖增量与清单并集合并**：`works/_shared/vendor/<pkg>/<exact-version>/...` 逐文件做匿名 `HEAD` 去重，仅补传新增子模块（如 `three` 同版本下新增 `SVGLoader.js`）；`vendor-manifest.json` 必须先拉取线上版本做 **Union 并集合并**后再上传，防止抹掉其他展品登记的模块。
+   - 遵循 **「先 `--dry-run` 预览 → 正式上传 → 匿名 HEAD 回读与 CORS 核验」** 三步，确认 `.html` / `.js` / `.css` / `.webp` 全部返回 `HTTP 200` 且携带 `Access-Control-Allow-Origin`。
 
 3. **通过展馆 Admin MCP 写入双语草稿与服务端预检（带无 MCP 降级）**：
    - 读取展品根目录的 `exhibit.json`（含不可变出生属性 `mode`、完整作品属性 `categoryLabel` / `costBadge` / `modelChain` / `kicker` / `detailReady`，以及单源 `i18n.cn` / `i18n.en`、`specs`、标准对象化 `creatorNotes`、`cover`、`modes`、`capabilities`）。
-   - **已连接展馆 Admin MCP 时（默认优先）**：
-     1. 调用 `upsert_work_draft`（传入 `exhibitJson` 与目标 `exhibitOrigin` / `entryUrl`）自动生成或更新后台草稿（若遇到活跃人类编辑锁冲突，立即停止并向用户汇报持锁人与过期时间，绝不强行覆盖）；
+   - **已配置展馆 Admin MCP 时（默认优先，支持内置 MCP 工具或 `publish_exhibit.py` 直连 Streamable HTTP JSON-RPC 2.0）**：
+     1. 若更新已有作品，先调 `get_work` 获取当前 `etag` 并作为 `expectedEtag` 传入；调用 `upsert_work_draft`（仅传 `id` 与 `exhibitJson`，由服务端按默认 `EXHIBIT_ORIGIN` 拼接入口地址，除非明确覆盖）自动生成或更新后台草稿（若遇到活跃人类编辑锁冲突或 `ETag` 过期，立即停止并向用户汇报持锁人与过期时间，绝不强行覆盖）；
      2. 调用 `preflight_work` 执行服务端字段校验与线上资源 `HEAD` 预检，确认 `ok: true`；
      3. 将返回的 `previewUrl` / `adminEditUrl` 与 `diffSummary` 交付给用户。
-   - **未连接 Admin MCP 时（降级路径）**：
+   - **未配置 Admin MCP 时（降级路径）**：
      - 直接按后台表单结构输出整理好的中英文双语文案、规格表、封面路径与 `iframe` 入口地址清单，供用户手工录入保存草稿。
 
-4. **人工预览与确认发布（严格保留人机边界）**：
+4. **人工预览、确认发布与秒级回滚（严格保留人机边界）**：
    - 用户打开后台「实时预览」抽屉，分别核对中/英文 C 端首页舞台（`featured`）与详情页（`detail`）效果；
-   - 打开「发布对比（Publish Diff）」核查中英文变更摘要后由用户本人点击 **发布**，**无需修改主站代码或重新部署主站**。
+   - 打开「发布对比（Publish Diff）」核查中英文变更摘要后由用户本人点击 **发布**，**无需修改主站代码或重新部署主站**；
+   - **异常回滚**：因对象存储按不可变版本共存且后台保留历史 revision，线上异常时直接在后台将作品切回上一个 `live` revision 即可秒级回滚，无需重传对象存储或重发主站。
 
 5. **例外路径 — 主站代码 PR 集成（仅用于新增全新 `native` Vue 渲染器）**：
    - 仅当作品需要全新 `native` Vue 渲染器（如深度共享宿主组件或路由状态）时，才将纯引擎目录（`src/engine/`）与可复用 Stage 组件（`src/components/<Work>Stage.vue`）同步至主站展品组件目录（**不要**复制源项目的 `App.vue`、`main.ts` 或 `index.html`），在主站安装所需依赖并提交 PR 走常规发版；后续内容与素材更新仍通过 B 端后台（或 Admin MCP 草稿）免发版完成。
