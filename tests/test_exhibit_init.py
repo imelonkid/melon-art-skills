@@ -174,6 +174,49 @@ class TestExhibitInitAndAuditIntegration(unittest.TestCase):
             self.assertEqual(proc_clean.returncode, 0, proc_clean.stdout + proc_clean.stderr)
             self.assertFalse(sibling.exists(), "--out with --clean should clean target directory")
 
+    def test_exhibit_json_includes_gallery_metadata_contract(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "sketch-diorama"
+            res = self._run(
+                INIT_SCRIPT,
+                "init",
+                "--out",
+                str(out),
+                "--id",
+                "sketch-diorama",
+                "--title",
+                "手绘微缩小屋",
+                "--title-en",
+                "Sketch Diorama",
+                "--mode",
+                "iframe",
+                "--category",
+                "3d",
+                "--cost-badge",
+                "$0.00",
+                "--model-chain",
+                "Three.js -> NPR",
+                "--kicker",
+                "3D SKETCH",
+                "--json",
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            exhibit = json.loads((out / "exhibit.json").read_text(encoding="utf-8"))
+            self.assertEqual(exhibit["mode"], "iframe")
+            self.assertEqual(exhibit["categoryLabel"], "3D 交互")
+            self.assertEqual(exhibit["costBadge"], "$0.00")
+            self.assertEqual(exhibit["modelChain"], "Three.js -> NPR")
+            self.assertEqual(exhibit["kicker"], "3D SKETCH")
+            self.assertTrue(exhibit["detailReady"])
+            self.assertEqual(exhibit["i18n"]["cn"]["categoryLabel"], "3D 交互")
+            self.assertEqual(exhibit["i18n"]["en"]["categoryLabel"], "3D Interactive")
+            cn_notes = exhibit["i18n"]["cn"]["creatorNotes"]
+            self.assertIn("heading", cn_notes)
+            self.assertNotIn("title", cn_notes)
+            self.assertIsInstance(cn_notes["highlights"][0], dict)
+            self.assertIn("title", cn_notes["highlights"][0])
+            self.assertIn("detail", cn_notes["highlights"][0])
+
 
 if __name__ == "__main__":
     unittest.main()

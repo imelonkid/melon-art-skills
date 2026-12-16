@@ -7,7 +7,7 @@ description: 通用 AI 互动展品脚手架与架构初始化工作流，适用
 
 > [!IMPORTANT]
 > **最高优先级红线（从 Day 1 固化）**：
-> 1. **原生 `zh`/`en` 双语、单源 `i18n` 与宿主语言同步**：从第一天起内置 `src/i18n.ts`（支持 URL `?lang=en|zh` 初始化），`iframe` 模式监听宿主 `INIT.payload.locale` 与 `SET_LOCALE` postMessage，`native` 模式接收 `:locale` prop；`exhibit.json` 必须使用单源 `i18n: { version: 1, cn: { title, subtitle, summary, specs, creatorNotes }, en: { ... } }` 结构，且中英文 `specs` 行数对齐。
+> 1. **原生 `zh`/`en` 双语、完整作品属性与宿主语言同步**：从第一天起内置 `src/i18n.ts`（支持 URL `?lang=en|zh` 初始化），`iframe` 模式监听宿主 `INIT.payload.locale` 与 `SET_LOCALE` postMessage，`native` 模式接收 `:locale` prop；`exhibit.json` 必须包含展馆前后端可直接消费的完整属性（`mode` 为立项上传 OSS 即锁定的**不可变出生属性**，后续草稿与发版不做跨模式切换；另含 `categoryLabel`、`costBadge`、`modelChain`、`kicker`、`detailReady` 及单源 `i18n: { version: 1, cn: { title, subtitle, summary, categoryLabel, costBadge, specs, creatorNotes: { heading, paragraphs, highlights: [{ title, detail }] } }, en: { ... } }`），且中英文 `specs` 行数对齐。
 > 2. **双舞台（`featured` vs `detail`）与暗色毛玻璃工具条规范**：首页 `featured` 模式隐藏重型侧栏、**禁止劫持页面滚轮**；右下采用暗色半透明毛玻璃胶囊（dark frosted-glass capsule）+ 香槟金选中态胶囊（`#f2c572`）；左下轻提示**仅用于非显性画布手势**（如鼠标移灯、拖拽视角），按钮自解释的舞台直接省略左下提示。
 > 3. **可注入 `assetBaseUrl`、不可变版本路径、共享依赖 `importmap` 与 16:9 CORS 封面**：所有贴图、音频、清单经 `assetBaseUrl` 解析，媒体路径遵循不可变版本目录约定 `works/<id>/<version>/`，禁止硬编码站点根路径 `/`、私有域名或本机绝对路径；`iframe` 展品构建默认通过 `<script type="importmap">` + 相对基址 `VITE_SHARED_VENDOR_BASE`（默认 `../../_shared/vendor`）复用到 `works/_shared/vendor/<pkg>/<exact-version>/` 下的共享运行时（`vue` / `three` 等），避免多展品重复打包重型依赖；正式封面图须为 **16:9 比例**（如 `1280×720` / `1920×1080` WebP/PNG）且支持只读 CORS（`Access-Control-Allow-Origin`），确保 Canvas 2D 社交分享海报与动态 OG 卡片不触发画布污染。
 > 4. **显式 `dispose()` 生命周期清理与 WebGL 降级**：引擎类必须提供 `dispose()` 释放 WebGL/Canvas/AudioContext/RAF/监听，组件卸载与 `DESTROY` 消息可靠触发，WebGL 不可用时优雅降级。
