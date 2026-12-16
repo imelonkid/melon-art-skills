@@ -123,11 +123,11 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
 2. **同步对象存储并核验匿名回读与 CORS**：
    - 按不可变版本目录约定整理待上传产物：
      - 共享基础库（仅当目标 `<pkg>/<exact-version>` 尚未上传时同步）：`works/_shared/vendor/<pkg>/<exact-version>/`
-     - 展品不可变版本目录：`works/<id>/<version>/`
+     - 展品不可变版本目录：`works/<id>/<version>/`（务必包含构建产物与根目录 `exhibit.json`，供服务端预检核验）
    - 调用目标展馆的对象存储同步工具（由用户环境或本机规则提供，本技能不硬编码私有桶名/域名/本机路径），遵循 **「先 `--dry-run` 预览 → 正式上传 → `--verify` 匿名 HEAD 回读与 CORS 核验」** 三步，确认 `.html` / `.js` / `.css` / `.webp` 全部返回 `HTTP 200` 且携带 `Access-Control-Allow-Origin`。
 
 3. **通过展馆 Admin MCP 写入双语草稿与服务端预检（带无 MCP 降级）**：
-   - 读取展品根目录的 `exhibit.json`（含单源 `i18n.cn` / `i18n.en`、`specs`、`creatorNotes`、`cover`、`modes`、`capabilities`）。
+   - 读取展品根目录的 `exhibit.json`（含不可变出生属性 `mode`、完整作品属性 `categoryLabel` / `costBadge` / `modelChain` / `kicker` / `detailReady`，以及单源 `i18n.cn` / `i18n.en`、`specs`、标准对象化 `creatorNotes`、`cover`、`modes`、`capabilities`）。
    - **已连接展馆 Admin MCP 时（默认优先）**：
      1. 调用 `upsert_work_draft`（传入 `exhibitJson` 与目标 `exhibitOrigin` / `entryUrl`）自动生成或更新后台草稿（若遇到活跃人类编辑锁冲突，立即停止并向用户汇报持锁人与过期时间，绝不强行覆盖）；
      2. 调用 `preflight_work` 执行服务端字段校验与线上资源 `HEAD` 预检，确认 `ok: true`；

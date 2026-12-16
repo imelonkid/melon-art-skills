@@ -794,12 +794,32 @@ def cmd_init(args: argparse.Namespace) -> int:
 
     files: dict[str, str] = {}
 
+    category_defaults: dict[str, tuple[str, str]] = {
+        "interactive": ("互动实验", "Interactive"),
+        "3d": ("3D 交互", "3D Interactive"),
+        "relight": ("2.5D 重打光", "2.5D Relight"),
+        "live2d": ("Live2D 拆件", "Live2D Layers"),
+        "image": ("视觉锚点", "Visual Anchor"),
+        "video": ("AI 影像", "AI Video"),
+    }
+    def_cat_zh, def_cat_en = category_defaults.get(args.category, ("互动实验", "Interactive"))
+    cat_label_zh = (args.category_label or "").strip() or def_cat_zh
+    cat_label_en = (args.category_label_en or "").strip() or def_cat_en
+    cost_badge = (args.cost_badge or "").strip()
+    model_chain = (args.model_chain or "").strip()
+    kicker = (args.kicker or "").strip()
+
     exhibit_json: dict[str, Any] = {
         "schemaVersion": 1,
         "id": slug,
         "version": version,
         "mode": args.mode,
         "category": args.category,
+        "categoryLabel": cat_label_zh,
+        "costBadge": cost_badge,
+        "modelChain": model_chain,
+        "kicker": kicker,
+        "detailReady": True,
         "title": title_zh,
         "subtitle": f"{title_zh} · 互动展品",
         "summary": f"{title_zh} 互动展品",
@@ -815,28 +835,36 @@ def cmd_init(args: argparse.Namespace) -> int:
                 "title": title_zh,
                 "subtitle": f"{title_zh} · 互动展品",
                 "summary": f"{title_zh} 互动展品",
+                "categoryLabel": cat_label_zh,
+                "costBadge": cost_badge,
                 "specs": [
-                    {"label": "类型", "value": args.category},
+                    {"label": "类型", "value": cat_label_zh},
                     {"label": "集成模式", "value": args.mode},
                 ],
                 "creatorNotes": {
-                    "title": "创作复盘",
+                    "heading": "创作复盘",
                     "paragraphs": [f"{title_zh} 的核心交互设计与视觉拆解。"],
-                    "highlights": [],
+                    "highlights": [
+                        {"title": "核心亮点", "detail": f"{title_zh} 的核心交互与视觉实现说明。"},
+                    ],
                 },
             },
             "en": {
                 "title": title_en,
                 "subtitle": f"{title_en} · Interactive Exhibit",
                 "summary": f"{title_en} interactive exhibit",
+                "categoryLabel": cat_label_en,
+                "costBadge": cost_badge,
                 "specs": [
-                    {"label": "Category", "value": args.category},
+                    {"label": "Category", "value": cat_label_en},
                     {"label": "Integration", "value": args.mode},
                 ],
                 "creatorNotes": {
-                    "title": "Creator Notes",
+                    "heading": "Creator Notes",
                     "paragraphs": [f"Core interaction design and visual breakdown of {title_en}."],
-                    "highlights": [],
+                    "highlights": [
+                        {"title": "Core Highlight", "detail": f"Key interactive and visual craft of {title_en}."},
+                    ],
                 },
             },
         },
@@ -912,6 +940,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("--title-en", default="", help="English exhibit title (auto-generated if omitted)")
     p_init.add_argument("--mode", choices=ALLOWED_MODES, default="iframe", help="Exhibit integration mode")
     p_init.add_argument("--category", choices=ALLOWED_CATEGORIES, default="interactive", help="Exhibit category")
+    p_init.add_argument("--category-label", default="", help="Chinese category display label (default from category)")
+    p_init.add_argument("--category-label-en", default="", help="English category display label (default from category)")
+    p_init.add_argument("--cost-badge", default="", help="Optional cost badge displayed on gallery cards")
+    p_init.add_argument("--model-chain", default="", help="Optional model/tech chain shown on card footer")
+    p_init.add_argument("--kicker", default="", help="Optional short eyebrow/kicker text on detail page")
     p_init.add_argument("--version", default="v1.0.0", help="Immutable media version prefix (default: v1.0.0)")
     p_init.add_argument("--force", action="store_true", help="Allow writing into a non-empty directory")
     p_init.add_argument("--json", action="store_true", help="Print JSON report to stdout")
