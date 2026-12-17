@@ -117,10 +117,10 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
 > **脱离特定 Agent 的统一执行入口（Antigravity / Codex / Claude Code / 终端通用）**：
 > 本技能同目录自带纯 Python 3 零依赖一键脚本 `scripts/publish_exhibit.py`，可直接串联以下 1–3 步（构建 → 共享依赖导出 → `exhibit_audit.py` 体检 → 不可变版本冲突检测 → `_shared/vendor` 增量上传与 `vendor-manifest.json` 并集合并 → `works/<id>/<version>/` 上传与 CORS 核验 → Streamable HTTP Admin MCP 写草稿与 `preflight_work`）：
 > ```bash
-> # 预演（不写对象存储、不写草稿）
-> zsh -lc 'python3 <skill_dir>/scripts/publish_exhibit.py --dir <exhibit_project_dir> --dry-run'
+> # 预演（不写对象存储、不写草稿；用 zsh -lic 确保交互式 ~/.zshrc / conf.d 环境变量被加载）
+> zsh -lic 'python3 <skill_dir>/scripts/publish_exhibit.py --dir <exhibit_project_dir> --dry-run'
 > # 正式上传并写入双语草稿 + 服务端 preflight
-> zsh -lc 'python3 <skill_dir>/scripts/publish_exhibit.py --dir <exhibit_project_dir>'
+> zsh -lic 'python3 <skill_dir>/scripts/publish_exhibit.py --dir <exhibit_project_dir>'
 > ```
 > **通用环境变量约定**（通过 shell 环境变量、加密环境变量管理器或 `--env-file` / `.env.local` 注入，不绑死任何 Agent 专属配置）：
 > - 对象存储：`OSS_BUCKET`、`OSS_ENDPOINT`、`OSS_ACCESS_KEY_ID`、`OSS_ACCESS_KEY_SECRET`，可选 `EXHIBIT_CORS_ORIGIN`；
