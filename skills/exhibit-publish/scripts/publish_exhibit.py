@@ -23,13 +23,13 @@
 
 常用示例：
   # 预演全流程（构建 + 体检 + 冲突检测 + 增量上传计划，不写对象存储与草稿）
-  zsh -lc 'python3 <skill_dir>/scripts/publish_exhibit.py --dir ./my-exhibit --dry-run'
+  zsh -lic 'python3 <skill_dir>/scripts/publish_exhibit.py --dir ./my-exhibit --dry-run'
 
   # 正式上传并写入双语草稿 + 服务端预检
-  zsh -lc 'python3 <skill_dir>/scripts/publish_exhibit.py --dir ./my-exhibit'
+  zsh -lic 'python3 <skill_dir>/scripts/publish_exhibit.py --dir ./my-exhibit'
 
   # 仅覆盖尚未正式上线（非 live）的同版本草稿目录
-  zsh -lc 'python3 <skill_dir>/scripts/publish_exhibit.py --dir ./my-exhibit --allow-overwrite-draft'
+  zsh -lic 'python3 <skill_dir>/scripts/publish_exhibit.py --dir ./my-exhibit --allow-overwrite-draft'
 """
 from __future__ import annotations
 
@@ -395,11 +395,11 @@ def main(argv: list[str] | None = None) -> int:
                 "（或通过 --mcp-config 指定配置文件，或追加 --skip-mcp 仅执行对象存储同步）"
             )
         print(f"▸ Admin MCP 凭据来源：{mcp_source}")
-        existing_live = call_mcp(mcp_url, mcp_token, 1, "get_work", {"id": work_id, "version": "live"})
+        existing_live = call_mcp(mcp_url, mcp_token, 1, "get_work", {"id": work_id, "target": "live"})
         if not existing_live.get("error"):
             live_work = existing_live.get("work", {})
             live_entry_url = str(live_work.get("renderer", {}).get("entry", ""))
-        existing_draft = call_mcp(mcp_url, mcp_token, 2, "get_work", {"id": work_id, "version": "draft"})
+        existing_draft = call_mcp(mcp_url, mcp_token, 2, "get_work", {"id": work_id, "target": "draft"})
         if not existing_draft.get("error"):
             existing_etag = str(existing_draft.get("etag", "")).strip() or None
             print(f"  ✓ 检测到已有作品记录（etag={existing_etag or 'none'}，live={bool(live_entry_url)}）")

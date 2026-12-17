@@ -498,6 +498,82 @@ class PublishExhibitScriptTests(unittest.TestCase):
         self.assertEqual(merged["packages"]["three"]["entry"], "three.module.min.js")
         self.assertEqual(merged["packages"]["three"]["svgLoader"], "examples/jsm/loaders/SVGLoader.js")
 
+    def test_live_version_guard_uses_target_param_across_coexisting_live_and_draft(self) -> None:
+        import importlib.util
+        import os
+        from unittest import mock
+
+        spec = importlib.util.spec_from_file_location("publish_exhibit", self.PUBLISH_SCRIPT)
+        assert spec and spec.loader
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            exhibit_dir = Path(tmp) / "demo-work"
+            (exhibit_dir / "dist").mkdir(parents=True)
+            (exhibit_dir / "dist" / "embed.html").write_text("<html></html>", encoding="utf-8")
+            (exhibit_dir / "exhibit.json").write_text(
+                json.dumps({"id": "demo-work", "version": "v1.0.0"}), encoding="utf-8"
+            )
+
+            base_env = {
+                "OSS_BUCKET": "demo-bucket",
+                "OSS_ENDPOINT": "oss-cn-beijing.aliyuncs.com",
+                "EXHIBIT_ADMIN_MCP_URL": "https://admin.example.test/api/admin/v1/mcp",
+                "EXHIBIT_ADMIN_MCP_TOKEN": "test-token",
+            }
+            argv = [
+                "--dir", str(exhibit_dir),
+                "--skip-build", "--skip-audit",
+                "--allow-overwrite-draft", "--dry-run",
+            ]
+
+            def run_case(live_ver: str | None, draft_ver: str | None):
+                seen_args: list[dict] = []
+
+                def fake_call_mcp(_url, _token, _req_id, tool_name, arguments):
+                    seen_args.append({"tool": tool_name, "arguments": dict(arguments)})
+                    self.assertEqual(tool_name, "get_work")
+                    self.assertIn("target", arguments)
+                    self.assertNotIn("version", arguments)
+                    if arguments["target"] == "live":
+                        if not live_ver:
+                            return {"error": "not found"}
+                        return {
+                            "etag": '"2"',
+                            "work": {"renderer": {"entry": f"https://cdn.example.test/works/demo-work/{live_ver}/embed.html"}},
+                        }
+                    if not draft_ver:
+                        return {"error": "not found"}
+                    return {
+                        "etag": '"3"',
+                        "work": {"renderer": {"entry": f"https://cdn.example.test/works/demo-work/{draft_ver}/embed.html"}},
+                    }
+
+                with mock.patch.dict(os.environ, base_env, clear=False), \
+                     mock.patch.object(mod, "call_mcp", side_effect=fake_call_mcp), \
+                     mock.patch.object(mod, "oss_head", return_value=(200, {})):
+                    try:
+                        rc = mod.main(argv)
+                        return rc, "", seen_args
+                    except SystemExit as exc:
+                        return 1, str(exc), seen_args
+
+            # 1. live=v1.0.0, draft=None, upload=v1.0.0 -> MUST block
+            rc1, msg1, seen1 = run_case("v1.0.0", None)
+            self.assertNotEqual(rc1, 0)
+            self.assertIn("已是线上 live 版本", msg1)
+            self.assertEqual([s["arguments"]["target"] for s in seen1], ["live", "draft"])
+
+            # 2. live=v1.0.0, draft=v1.0.1, upload=v1.0.0 (--allow-overwrite-draft) -> MUST still block
+            rc2, msg2, _ = run_case("v1.0.0", "v1.0.1")
+            self.assertNotEqual(rc2, 0)
+            self.assertIn("已是线上 live 版本", msg2)
+
+            # 3. live=v1.0.1, draft=v1.0.0, upload=v1.0.0 (--allow-overwrite-draft) -> MUST allow
+            rc3, msg3, _ = run_case("v1.0.1", "v1.0.0")
+            self.assertEqual(rc3, 0, msg3)
+
 
 if __name__ == "__main__":
     unittest.main()
