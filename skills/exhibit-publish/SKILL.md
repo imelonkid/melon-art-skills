@@ -86,7 +86,8 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
    - `manifest.json` 语法合法，且所有声明的相对媒体路径在磁盘上真实存在（零断链）；
    - 若存在 `exhibit.json`，核对 `schemaVersion: 1`、`modes` 数组、单源 `i18n: { version: 1, cn: { title, subtitle, summary, specs, creatorNotes }, en: { ... } }` 与中英文 `specs` 行数对齐；
    - 核对正式封面图为 **16:9 比例**（推荐 `1280×720` 或 `1920×1080` WebP/PNG），且对象存储/CDN 具备只读 CORS 头，兼容 Canvas 2D 社交分享海报与动态 OG 卡片；
-   - 源码中具备多语言与宿主语言同步支持（`iframe` 模式监听 `SET_LOCALE`，`native` 模式接收 `locale` prop）；
+   - 检查语言来源。嵌入时由宿主统一控制，`iframe` 从 `INIT.payload.locale` 初始化并响应 `SET_LOCALE.payload.locale`，`native` 响应 `locale` prop。运行时 `zh` / `en` 分别对应清单 `i18n.cn` / `i18n.en`。作品的 URL 参数和本地偏好不得覆盖宿主语言。
+   - 检查工具栏和设置菜单。首页首推、作品详情和后台预览均不渲染作品内的语言切换及相邻分隔线。只在独立运行入口保留语言切换。
    - 运行时媒体目录中无超体积未压缩原图（超过阈值给出告警，建议转为 WebP 或合理缩放）；
    - 源码与清单中无本机绝对路径（`/Users/...`、`/home/...`、`C:\Users\...`）与敏感凭据残留。
 3. 运行 `exhibit_audit.py scaffold-manifest` 生成标准化 `exhibit.json`，梳理展品标题、副标题、封面图、组件入口名与默认 `assetBaseUrl`。
@@ -158,6 +159,7 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
 ### Phase 4：展馆端构建与实机交互验收
 1. 在目标展馆仓库运行单元测试与生产构建（如 `pnpm test`、`pnpm typecheck`、`pnpm build`），确认零 TypeScript 与打包报错。
 2. 启动本地预览并在真实浏览器中完成实机验收：
+   - **语言联动**。在作品支持的首推和详情入口分别用英文首次加载，再通过主站切到中文、切回英文。后台预览按编辑器选中的中英文稿分别核对，即使主站当前语言不同也应跟随编辑器。检查按钮、提示、无障碍标签及画布文字，确认同一舞台切换语言时没有重载、停播或重置进度。另测独立入口的语言切换。静态体检中的 `locale_sync_ready` 仅表示发现相关代码，未实测的入口需标明。
    - **桌面端与移动端视图**：检查展品画框无裁切、无横向溢出、工具栏不遮挡主体；
    - **网络与控制台**：确认 `manifest.json`、贴图、音频全部 HTTP 200（零 404 / CORS 报错），控制台零未捕获异常与 WebGL 警告；
    - **生命周期防泄漏压测**：连续在「展馆首页 ↔ 展品详情页」往返切换 **3 次以上**，确认画面正常重载、无重复事件触发、无 `Too many active WebGL contexts` 警告；
@@ -182,6 +184,9 @@ description: 通用 AI 展品组件化封装与展馆上架工作流，适用于
 
 - [ ] `exhibit_audit.py audit --src <exhibit_project_dir>` 退出码为 `0`（零断链、中英文 `specs` 对齐、`iframe` 共享依赖 `importmap` 就绪、零硬编码本机路径、零敏感信息）。
 - [ ] 封面图为 16:9 比例且静态托管已开启只读 CORS，兼容 Canvas 2D 社交分享海报与动态 OG 卡片。
+- [ ] 按需核对用户数据声明。单份私有数据用 `features.userData`，协议 1、正整数 schemaVersion，和导入的 `renderer.userData` 及发布包一致。兼容升级沿用原版本。多槽存档单独核对 `features.save`。禁止手填授权或靠 MELD 开权。
+- [ ] 启用用户数据时在隔离环境实测首推与详情互通、游客刷新清空、登录确认导入、账号刷新恢复、退出和换号隔离、断网重试、冲突不覆盖、无授权预览不读写私有数据。静态体检不能证明账号同步成功。记录未验证入口，勿为测试公开发布。
+- [ ] 已核对嵌入时只有宿主提供语言切换，首推和详情跟随主站，预览跟随编辑器，切换保留交互状态。独立版可自行切换。
 - [ ] Stage 组件已暴露 `assetBaseUrl` prop，容器自适应父容器（无 `100vw`/`100vh` 锁死），首页 `featured` 工具条符合暗色毛玻璃 + 香槟金 `#f2c572` 规范。
 - [ ] WebGL / Canvas / Audio / ResizeObserver / 全局事件监听均在组件卸载时完整释放，连续进出详情页 3 次无上下文泄漏。
 - [ ] 已完成构建与共享依赖导出（`dist/` + `dist-vendor/` 或 `stage-bundle`），上传至 `works/<id>/<version>/`（及按需 `works/_shared/vendor/`），且匿名回读与 CORS 校验全部 HTTP 200。
