@@ -7,7 +7,7 @@ description: 通用 AI 互动展品脚手架与架构初始化工作流，适用
 
 > [!IMPORTANT]
 > **最高优先级红线（从 Day 1 固化）**：
-> 1. **原生 `zh`/`en` 双语、完整作品属性与宿主语言同步**：从第一天起内置 `src/i18n.ts`（支持 URL `?lang=en|zh` 初始化），`iframe` 模式监听宿主 `INIT.payload.locale` 与 `SET_LOCALE` postMessage，`native` 模式接收 `:locale` prop；`exhibit.json` 必须包含展馆前后端可直接消费的完整属性（`mode` 为立项上传 OSS 即锁定的**不可变出生属性**，后续草稿与发版不做跨模式切换；另含 `categoryLabel`、`costBadge`、`modelChain`、`kicker`、`detailReady` 及单源 `i18n: { version: 1, cn: { title, subtitle, summary, categoryLabel, costBadge, specs, creatorNotes: { heading, paragraphs, highlights: [{ title, detail }] } }, en: { ... } }`），且中英文 `specs` 行数对齐。
+> 1. **原生 `zh`/`en` 双语、完整作品属性与宿主语言同步**：在 `src/i18n.ts` 维护双语文案，嵌入时只由宿主控制语言。`exhibit.json` 必须包含展馆前后端可直接消费的完整属性（`mode` 为立项上传 OSS 即锁定的**不可变出生属性**，后续草稿与发版不做跨模式切换；另含 `categoryLabel`、`costBadge`、`modelChain`、`kicker`、`detailReady` 及单源 `i18n: { version: 1, cn: { title, subtitle, summary, categoryLabel, costBadge, specs, creatorNotes: { heading, paragraphs, highlights: [{ title, detail }] } }, en: { ... } }`），且中英文 `specs` 行数对齐。
 > 2. **双舞台（`featured` vs `detail`）与暗色毛玻璃工具条规范**：首页 `featured` 模式隐藏重型侧栏、**禁止劫持页面滚轮**；右下采用暗色半透明毛玻璃胶囊（dark frosted-glass capsule）+ 香槟金选中态胶囊（`#f2c572`）；左下轻提示**仅用于非显性画布手势**（如鼠标移灯、拖拽视角），按钮自解释的舞台直接省略左下提示。
 > 3. **可注入 `assetBaseUrl`、不可变版本路径、共享依赖 `importmap` 与 16:9 CORS 封面**：所有贴图、音频、清单经 `assetBaseUrl` 解析，媒体路径遵循不可变版本目录约定 `works/<id>/<version>/`，禁止硬编码站点根路径 `/`、私有域名或本机绝对路径；`iframe` 展品构建默认通过 `<script type="importmap">` + 相对基址 `VITE_SHARED_VENDOR_BASE`（默认 `../../_shared/vendor`）复用到 `works/_shared/vendor/<pkg>/<exact-version>/` 下的共享运行时（`vue` / `three` 等），避免多展品重复打包重型依赖；正式封面图须为 **16:9 比例**（如 `1280×720` / `1920×1080` WebP/PNG）且支持只读 CORS（`Access-Control-Allow-Origin`），确保 Canvas 2D 社交分享海报与动态 OG 卡片不触发画布污染。
 > 4. **显式 `dispose()` 生命周期清理与 WebGL 降级**：引擎类必须提供 `dispose()` 释放 WebGL/Canvas/AudioContext/RAF/监听，组件卸载与 `DESTROY` 消息可靠触发，WebGL 不可用时优雅降级。
@@ -23,8 +23,20 @@ description: 通用 AI 互动展品脚手架与架构初始化工作流，适用
 | :--- | :--- | :--- |
 | **适用场景** | 独立交互实验、小游戏、自定义 WebGL/Canvas/音频作品、跨技术栈展品 | 需与展馆深度共享组件、路由状态续接（如 3D 立体书 `?spread=`）或共用工具条的作品 |
 | **隔离性** | 独立沙盒、零样式/依赖污染、独立构建分发 | 与展馆共用 Vue 3 / Vite 构建与依赖版本 |
-| **语言同步** | `INIT.payload.locale` + `SET_LOCALE` (`protocolVersion: 1`) | `:locale` prop 响应式同步 |
+| **语言同步** | 从 `INIT.payload.locale` 初始化，按 `SET_LOCALE.payload.locale` 更新（`protocolVersion: 1`） | `:locale` prop 响应式同步 |
 | **生命周期** | `PAUSE` / `RESUME` / `ACTION` / `DESTROY` 协议消息 | Vue `onBeforeUnmount` 调用 `engine.dispose()` |
+
+### 语言入口与状态
+
+- 首页首推（`featured`）和详情页（`detail`）跟随主站，后台预览跟随当前编辑语言。嵌入时不渲染作品自己的语言按钮、菜单项及其分隔线，包括全屏预览。只在独立运行（`standalone`）的外壳保留语言切换，可用 `?lang=zh|en` 初始化。按实际入口区分两种场景，不能仅凭 `!featured` 判断独立运行。
+- 运行时用 `zh` / `en`，读取清单时对应 `i18n.cn` / `i18n.en`。宿主传入的语言优先于作品的 URL 参数、浏览器语言和本地偏好。切换时原位更新界面、提示、无障碍标签和画布文字，保留当前实例、选中项、播放状态与游戏进度。
+
+### 按需保存用户数据
+
+- 收藏、书签、偏好、单份进度使用作品包 `features.userData`，值为 `{"protocolVersion":1,"schemaVersion":1}`。每个账号、作品 ID 和数据版本一份文档。兼容更新沿用数据版本，不兼容时先规划迁移，升版会读取独立空文档。多槽游戏存档使用 `features.save`，两项分别授权。无需求时不声明。
+- 公开首推和详情核对来源、父窗口、协议与实例，读取 `INIT.payload.userData`。先回 READY，等 `USER_DATA_STATE` 给出当前 session、mode 和 data 后才可写。loading 或换号时清空旧状态。未授权预览与独立版只在内存试用。作品不获取账号凭据，不直连私有接口。
+- 用 `USER_DATA_WRITE` 发 `{session, data}`，data 是完整非空 JSON 对象，最多 64 KiB、深度 32，使用稳定 ID。处理 `USER_DATA_STATUS` 的 saving、saved、error、invalid、conflict。失败可发 `USER_DATA_RETRY`，冲突须先确认放弃未同步修改再重读，不能覆盖他处修改。
+- guest 仅用页面内存，刷新清空。由用户触发 `USER_DATA_LOGIN`。account 若同时收到 guest，确认后去重合并并在写入时带 `consumeGuest: true`，成功后再清旧副本。明确放弃时发 `USER_DATA_DISCARD_GUEST`。所有请求带当前 session，忽略旧回执。
 
 ---
 
