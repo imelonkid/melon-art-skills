@@ -217,6 +217,273 @@ class TestExhibitInitAndAuditIntegration(unittest.TestCase):
             self.assertIn("title", cn_notes["highlights"][0])
             self.assertIn("detail", cn_notes["highlights"][0])
 
+    def test_generates_painted_world_design_doc_and_idempotent_docs_hub(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            docs_dir = Path(tmp) / "docs"
+            out1 = Path(tmp) / "work-one"
+            res1 = self._run(
+                INIT_SCRIPT,
+                "init",
+                "--out",
+                str(out1),
+                "--id",
+                "frosted-window",
+                "--title",
+                "霜窗炉火",
+                "--title-en",
+                "The Frosted Window",
+                "--mode",
+                "iframe",
+                "--category",
+                "interactive",
+                "--docs-dir",
+                str(docs_dir),
+                "--json",
+            )
+            self.assertEqual(res1.returncode, 0, res1.stderr)
+            report1 = json.loads(res1.stdout)
+            self.assertTrue(report1["docs"]["enabled"])
+            doc1 = Path(report1["docs"]["doc_html"])
+            index_html = Path(report1["docs"]["index_html"])
+            registry_js = Path(report1["docs"]["registry_js"])
+            self.assertTrue(doc1.is_file())
+            self.assertTrue(index_html.is_file())
+            self.assertTrue(registry_js.is_file())
+            self.assertTrue(report1["docs"]["index_created"])
+
+            doc1_text = doc1.read_text(encoding="utf-8")
+            self.assertIn("#F1EADB", doc1_text)
+            self.assertIn("Georgia", doc1_text)
+            self.assertIn("#3f382e", doc1_text)
+            self.assertIn("#2f6f80", doc1_text)
+            self.assertIn("作品定位与设计理念", doc1_text)
+            self.assertIn("核心交互与四行立意", doc1_text)
+            self.assertIn("视觉风格与色彩规范", doc1_text)
+            self.assertIn("技术架构与复刻清单", doc1_text)
+            self.assertIn("香蕉厨房展馆契约核对", doc1_text)
+            self.assertNotIn("https://", doc1_text)
+            self.assertNotIn('src="http', doc1_text)
+            self.assertNotIn('href="http', doc1_text)
+
+            # Second work into the same --docs-dir preserves the first work and adds the second
+            out2 = Path(tmp) / "work-two"
+            res2 = self._run(
+                INIT_SCRIPT,
+                "init",
+                "--out",
+                str(out2),
+                "--id",
+                "reed-lantern",
+                "--title",
+                "苇深萤灯",
+                "--title-en",
+                "The Reed Lantern",
+                "--mode",
+                "iframe",
+                "--category",
+                "3d",
+                "--docs-dir",
+                str(docs_dir),
+                "--json",
+            )
+            self.assertEqual(res2.returncode, 0, res2.stderr)
+            report2 = json.loads(res2.stdout)
+            self.assertFalse(report2["docs"]["index_created"])
+            self.assertTrue((docs_dir / "works" / "reed-lantern.html").is_file())
+
+            reg_text = registry_js.read_text(encoding="utf-8")
+            self.assertIn("EXHIBIT_DOCS_REGISTRY", reg_text)
+            obj_start = reg_text.index("{", reg_text.index("const registry"))
+            obj_end = reg_text.index("// EXHIBIT_WORKS_REGISTRY_END")
+            reg_obj = json.loads(reg_text[obj_start:obj_end].strip().rstrip(";"))
+            entries = reg_obj["works"]
+            self.assertEqual([e["slug"] for e in entries], ["frosted-window", "reed-lantern"])
+            self.assertEqual(entries[0]["docPath"], "works/frosted-window.html")
+            self.assertEqual(entries[1]["docPath"], "works/reed-lantern.html")
+
+            # Re-initializing the first work with --force updates in-place without duplicating
+            res1_again = self._run(
+                INIT_SCRIPT,
+                "init",
+                "--out",
+                str(out1),
+                "--id",
+                "frosted-window",
+                "--title",
+                "霜窗炉火·改",
+                "--title-en",
+                "The Frosted Window Rev",
+                "--docs-dir",
+                str(docs_dir),
+                "--force",
+                "--json",
+            )
+            self.assertEqual(res1_again.returncode, 0, res1_again.stderr)
+            reg_text2 = registry_js.read_text(encoding="utf-8")
+            obj_start2 = reg_text2.index("{", reg_text2.index("const registry"))
+            obj_end2 = reg_text2.index("// EXHIBIT_WORKS_REGISTRY_END")
+            entries2 = json.loads(reg_text2[obj_start2:obj_end2].strip().rstrip(";"))["works"]
+            self.assertEqual([e["slug"] for e in entries2], ["frosted-window", "reed-lantern"])
+            self.assertEqual(entries2[0]["title"], "霜窗炉火·改")
+
+    def test_docs_dir_auto_detects_parent_monorepo_docs_and_respects_no_docs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            mono_docs = Path(tmp) / "docs"
+            mono_docs.mkdir()
+            (mono_docs / "index.html").write_text("<!-- custom hub -->\n", encoding="utf-8")
+            seed_registry = {
+                "hub": {"title": "Custom Hub", "updatedAt": "2026-01-01"},
+                "works": [
+                    {
+                        "slug": "painted-world",
+                        "dir": "mk-painted-world",
+                        "title": "四时微景",
+                        "titleEn": "Painted World",
+                        "status": "complete",
+                        "statusLabel": "完整方案",
+                        "featured": True,
+                        "docPath": "works/painted-world.html",
+                    }
+                ],
+            }
+            (mono_docs / "works-registry.js").write_text(
+                "window.EXHIBIT_DOCS_REGISTRY = " + json.dumps(seed_registry, ensure_ascii=False, indent=2) + ";\n",
+                encoding="utf-8",
+            )
+            (mono_docs / "works.json").write_text(
+                json.dumps(seed_registry, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+
+            out = Path(tmp) / "mk-hearth-embers"
+            res = self._run(
+                INIT_SCRIPT,
+                "init",
+                "--out",
+                str(out),
+                "--id",
+                "hearth-embers",
+                "--title",
+                "灰下余烬",
+                "--json",
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            report = json.loads(res.stdout)
+            self.assertEqual(Path(report["docs"]["docs_dir"]).resolve(), mono_docs.resolve())
+            self.assertFalse(report["docs"]["index_created"])
+            self.assertEqual((mono_docs / "index.html").read_text(encoding="utf-8"), "<!-- custom hub -->\n")
+            self.assertTrue((mono_docs / "works" / "hearth-embers.html").is_file())
+            self.assertTrue((mono_docs / "works-registry.js").is_file())
+            synced_json = json.loads((mono_docs / "works.json").read_text(encoding="utf-8"))
+            self.assertEqual([w["slug"] for w in synced_json["works"]], ["painted-world", "hearth-embers"])
+            self.assertEqual(synced_json["works"][0]["status"], "complete")
+            self.assertEqual(synced_json["works"][1]["dir"], "mk-hearth-embers")
+
+            # --no-docs skips doc generation entirely
+            out_nodocs = Path(tmp) / "mk-no-docs"
+            res_nd = self._run(
+                INIT_SCRIPT,
+                "init",
+                "--out",
+                str(out_nodocs),
+                "--id",
+                "no-docs-work",
+                "--title",
+                "无文档测试",
+                "--no-docs",
+                "--json",
+            )
+            self.assertEqual(res_nd.returncode, 0, res_nd.stderr)
+            report_nd = json.loads(res_nd.stdout)
+            self.assertFalse(report_nd["docs"]["enabled"])
+            self.assertFalse((out_nodocs / "docs").exists())
+
+    def test_upserts_js_object_literal_registry_without_clobbering_existing_entries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            mono_docs = Path(tmp) / "docs"
+            mono_docs.mkdir()
+            (mono_docs / "index.html").write_text("<!-- painted world hub -->\n", encoding="utf-8")
+            # JS object literal with unquoted keys, single quotes, comments, and trailing commas
+            js_registry = """/* Hand-authored JS registry */
+window.EXHIBIT_DOCS_REGISTRY = {
+  // hub metadata
+  hub: {
+    kicker: 'EXHIBIT ARCHIVE',
+    title: '香蕉厨房展品设计档案',
+    subtitle: 'One menu item per work',
+    updatedAt: '2026-01-01',
+  },
+  works: [
+    {
+      slug: 'painted-world',
+      dir: 'mk-painted-world',
+      title: '四时微景',
+      titleEn: 'Painted World: Four Seasons',
+      status: 'complete',
+      statusLabel: '完整方案',
+      featured: true,
+      docPath: 'works/painted-world.html',
+    },
+    {
+      slug: 'foldfall',
+      dir: 'mk-foldfall',
+      title: '折落',
+      titleEn: 'Foldfall',
+      status: 'summary',
+      statusLabel: '待补档 / Summary',
+      featured: false,
+      docPath: null,
+    },
+  ],
+};
+"""
+            (mono_docs / "works-registry.js").write_text(js_registry, encoding="utf-8")
+            (mono_docs / "works.json").write_text(
+                json.dumps(
+                    {
+                        "hub": {"title": "香蕉厨房展品设计档案", "updatedAt": "2026-01-01"},
+                        "works": [
+                            {"slug": "painted-world", "title": "四时微景", "status": "complete"},
+                            {"slug": "foldfall", "title": "折落", "status": "summary"},
+                        ],
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+
+            out = Path(tmp) / "mk-new-work"
+            res = self._run(
+                INIT_SCRIPT,
+                "init",
+                "--out",
+                str(out),
+                "--id",
+                "new-work",
+                "--title",
+                "测试新作",
+                "--title-en",
+                "New Work",
+                "--json",
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+
+            updated_js = (mono_docs / "works-registry.js").read_text(encoding="utf-8")
+            self.assertIn("window.EXHIBIT_DOCS_REGISTRY =", updated_js)
+            obj_start = updated_js.index("{")
+            obj_end = updated_js.rindex("}") + 1
+            parsed = json.loads(updated_js[obj_start:obj_end])
+            self.assertEqual(parsed["hub"]["title"], "香蕉厨房展品设计档案")
+            self.assertEqual([w["slug"] for w in parsed["works"]], ["painted-world", "foldfall", "new-work"])
+            self.assertTrue(parsed["works"][0]["featured"])
+            self.assertIsNone(parsed["works"][1]["docPath"])
+            self.assertEqual(parsed["works"][2]["docPath"], "works/new-work.html")
+
+            synced_json = json.loads((mono_docs / "works.json").read_text(encoding="utf-8"))
+            self.assertEqual([w["slug"] for w in synced_json["works"]], ["painted-world", "foldfall", "new-work"])
+
 
 if __name__ == "__main__":
     unittest.main()

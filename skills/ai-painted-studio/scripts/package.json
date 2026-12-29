@@ -1,0 +1,17 @@
+{
+  "name": "ai-painted-studio-scripts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "render": "node render.mjs",
+    "sheet": "node sheet.mjs",
+    "check": "node check.mjs",
+    "test:pages": "node test-pages.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}

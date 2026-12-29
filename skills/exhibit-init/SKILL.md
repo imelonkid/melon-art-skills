@@ -1,6 +1,6 @@
 ---
 name: exhibit-init
-description: 通用 AI 互动展品脚手架与架构初始化工作流，适用于「初始化新展品」「新建香蕉厨房作品」「新建展品骨架」「exhibit-init」等场景：按主站 5 大硬契约（原生 zh/en 双语与 SET_LOCALE 同步、双舞台 featured/detail 与暗色毛玻璃工具条、可注入 assetBaseUrl 与不可变版本路径、显式 dispose() 生命周期清理、公开库零敏感）一键生成可直接通过 exhibit-publish 体检的 iframe（默认推荐）或 native 展品工程骨架。不用于从零生图或角色三视图制作（改用 ai-image-studio）、多镜头动态影片生产（改用 ai-video-studio）、2.5D 重打光贴图提取（改用 ai-relight-studio）、Live2D 角色拆件（改用 ai-live2d-studio）或已有作品的上架体检与媒体打包（改用 exhibit-publish）。
+description: 通用 AI 互动展品脚手架与架构初始化工作流，适用于「初始化新展品」「新建香蕉厨房作品」「新建展品骨架」「exhibit-init」等场景：按主站 5 大硬契约（原生 zh/en 双语与 SET_LOCALE 同步、双舞台 featured/detail 与暗色毛玻璃工具条、可注入 assetBaseUrl 与不可变版本路径、显式 dispose() 生命周期清理、公开库零敏感）一键生成可直接通过 exhibit-publish 体检的 iframe（默认推荐）或 native 展品工程骨架，并自动生成 Painted World 风格 HTML 设计提案与理念文档（docs/works/<id>.html）且幂等注册到 docs/index.html（一作品一菜单）。不用于从零生图或角色三视图制作（改用 ai-image-studio）、多镜头动态影片生产（改用 ai-video-studio）、2.5D 重打光贴图提取（改用 ai-relight-studio）、Live2D 角色拆件（改用 ai-live2d-studio）或已有作品的上架体检与媒体打包（改用 exhibit-publish）。
 ---
 
 # exhibit-init（AI 展品工程初始化与架构脚手架）
@@ -53,8 +53,24 @@ python3 <skill_dir>/scripts/exhibit_init.py init \
   [--mode iframe|native] \
   [--category interactive|3d|relight|live2d|image|video] \
   [--version v1.0.0] \
+  [--docs-dir <docs_hub_dir>] \
+  [--no-docs] \
   [--json]
 ```
+
+### 设计文档与目录自动生成（Painted World 纸本美学）
+
+每次 `init` 默认同步生成一份离线可读（零外部 CDN、支持 `file://` 与 HTTP）的 **Painted World 风格 HTML 设计提案与理念文档**（暖米白纸底 `#F1EADB`、`Georgia`/衬线排版、温润墨褐 `#3f382e`、松烟青蓝 `#2f6f80`），并幂等注册到设计目录：
+
+- **目录自动探测规则**：
+  - 显式传入 `--docs-dir <dir>` 时写入该目录；
+  - 未传入 `--docs-dir` 时，若 `<out>/../docs/index.html` 或 `<out>/../docs/works-registry.js` 已存在（多作品仓库模式），自动复用 `<out>/../docs`；
+  - 否则默认生成在独立项目内 `<out>/docs`；传入 `--no-docs` 可跳过。
+- **生成与幂等更新行为**：
+  - `<docs_dir>/works/<id>.html`：包含五大必选章节——① 作品定位与设计理念（Design Philosophy）、② 核心交互与四行立意（Place / Gesture / Reveal / Return）、③ 视觉风格与色彩规范（Palette Swatches）、④ 技术架构与复刻清单、⑤ 香蕉厨房展馆契约核对（`dispose()`、`assetBaseUrl`、`i18n`、`16:9` Cover）。
+  - `<docs_dir>/works-registry.js`：按 `id` 幂等合并作品条目（保留已有作品菜单，新增或原地更新当前作品，不覆盖历史条目）。
+  - `<docs_dir>/index.html`：首次不存在时创建「一作品一菜单」双栏响应式目录页；若已存在定制目录页则保持原样不覆盖。
+  - 传 `--json` 时，输出包含 `docs.doc_html`、`docs.index_html`、`docs.registry_js` 路径。
 
 生成目录结构（可直接通过 `exhibit-publish` 的 `exhibit_audit.py audit` 体检，退出码 `0`）：
 
@@ -82,7 +98,8 @@ python3 <skill_dir>/scripts/exhibit_init.py init \
 
 ## 3. 下一步衔接
 
-1. 按需调用 `ai-image-studio`、`ai-relight-studio`、`ai-live2d-studio` 或 `ai-video-studio` 生产正式视觉/媒体资产，并替换 `public/media/` 中的占位资源与 `manifest.json`。
-2. 在 `src/engine/index.ts` 与 `src/components/<Name>Stage.vue` 中实现核心交互，并在 `src/i18n.ts` 补齐中英文词条。
-3. 若为 `iframe` 模式且引入了 `vue` / `three` 等重型运行时，执行 `node scripts/export-shared-vendor.mjs` 生成版本化共享依赖包（`dist-vendor/`），与 `dist/` 一并按 `works/_shared/vendor/<pkg>/<version>/` 与 `works/<id>/<version>/` 布局分发。
-4. 完成后调用 `exhibit-publish` 执行 `exhibit_audit.py audit` 契约体检与 `stage-bundle` 纯运行时打包上架。
+1. 先完善 `<docs_dir>/works/<id>.html` 中的设计理念、四行立意（Place / Gesture / Reveal / Return）与受光暖色族/背光冷色族色板，作为后续美术生成与跨团队复刻的唯一设计基准。
+2. 按需调用 `ai-image-studio`、`ai-relight-studio`、`ai-live2d-studio` 或 `ai-video-studio` 生产正式视觉/媒体资产，并替换 `public/media/` 中的占位资源与 `manifest.json`。
+3. 在 `src/engine/index.ts` 与 `src/components/<Name>Stage.vue` 中实现核心交互，并在 `src/i18n.ts` 补齐中英文词条。
+4. 若为 `iframe` 模式且引入了 `vue` / `three` 等重型运行时，执行 `node scripts/export-shared-vendor.mjs` 生成版本化共享依赖包（`dist-vendor/`），与 `dist/` 一并按 `works/_shared/vendor/<pkg>/<version>/` 与 `works/<id>/<version>/` 布局分发。
+5. 完成后调用 `exhibit-publish` 执行 `exhibit_audit.py audit` 契约体检与 `stage-bundle` 纯运行时打包上架。
