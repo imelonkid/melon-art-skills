@@ -39,7 +39,7 @@ docs/MAINTAINING.md         维护者检查清单（不在 README.md 中引用�
 
 ## 二、写 Skill 的约定
 
-- 按交付物职责解耦，不把无关工作流塞进同一个 Skill：创作工作坊类沿用 `ai-<领域>-studio` 命名（如 `ai-image-studio`、`ai-video-studio`、`ai-relight-studio`、`ai-live2d-studio`），初始化/发布/策展/上架类按动词短语命名（如 `exhibit-init`、`exhibit-publish`）。
+- 按交付物职责解耦，不把无关工作流塞进同一个 Skill：创作工作坊类沿用 `ai-<领域>-studio` 命名（如 `ai-image-studio`、`ai-video-studio`、`ai-relight-studio`、`ai-live2d-studio`、`ai-painted-studio`），初始化/发布/策展/上架类按动词短语命名（如 `exhibit-init`、`exhibit-publish`）。
 - `description` 写清触发条件，并在末尾写明**负向边界路由**（如「不用于……，改用 `...`」），防止多 Skill 误触发。
 - `SKILL.md` 顶部使用 `> [!IMPORTANT]` 固化最高优先级红线。
 - 涉及云端计费调用的脚本必须先过预算门禁（`quota_guard.py`）且所有报错经脱敏函数处理，严禁泄露环境变量中的 Key。
