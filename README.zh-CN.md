@@ -81,7 +81,7 @@
 | Skill | 定位与覆盖范围 | 核心能力与内置护栏 | 状态 |
 | :--- | :--- | :--- | :---: |
 | [`ai-video-studio`](skills/ai-video-studio/SKILL.md) | AI 影片生产工作流（分镜、多图锁角色、视频/配音/配乐、FFmpeg 渲染） | 独立项目目录隔离、视觉圣经 `storyboard.json`、双通道分层控费与 `quota_guard.py` 硬熔断、`prep_video.py --strip-audio`、暖米白审片看板与本地渲染闭环 | ✅ 已可用 |
-| [`ai-image-studio`](skills/ai-image-studio/SKILL.md) | 通用 AI 静态视觉资产工作流（单图、角色三视图、透明吉祥物、图标组） | 4 套预设模板、Style Bible 与 Prompt 批量编译、透明通道棋盘格联系表（`contact_sheet.html`）、多端 WebP 与 Favicon 套装导出 | ✅ 已可用 |
+| [`ai-image-studio`](skills/ai-image-studio/SKILL.md) | 通用 AI 静态视觉资产工作流（单图、角色三视图、透明吉祥物、图标组） | 4 套预设模板、Style Bible 与 Prompt 批量编译、支持 25% 缩略、灰度、透明棋盘格与同尺寸叠合的审图联系表、多端 WebP 与 Favicon 套装导出 | ✅ 已可用 |
 | [`ai-relight-studio`](skills/ai-relight-studio/SKILL.md) | 2.5D 实时重打光工作流（单图几何通道提取 + WebGL 动态阴影交互） | 柔和漫射 Albedo → 1:1 对齐 Depth / Normal 提示词编排、64-step 屏幕空间光线步进 + IGN 抗锯齿抖动、X/Y 法线翻转、1:1 拉帘比对与 `--inline` 离线单 HTML 打包 | ✅ 已可用 |
 | [`ai-live2d-studio`](skills/ai-live2d-studio/SKILL.md) | Live2D 角色拆件与分组 PSD 流水线（支持导入 Cubism 绑骨） | Stage 0 白模/11 色语义分割先验、`standard`（15 层）/ `pro`（31 层）Prompt 模板、四角落自适应 `#00FF00` 绿幕抠图与 De-spill、肤色锚定、分组 PSD 导出与 IoU/MAE 三联 QA 审计 | ✅ 已可用 |
 | [`ai-painted-studio`](skills/ai-painted-studio/SKILL.md) | 纯代码 WebGL2 3D 立体笔触画作工作流（零外部素材、单手势揭晓交互 + 循环成片） | 内置增强版 Painted World WebGL2 引擎（`PW.Film` + `PW.renderSound` + `dispose()`/`pause()`/`resume()`）、60fps 无缝循环 1080×1080 MP4 与程序化自然音景渲染、`--still`/`sheet`/`--seam`/`check`/`test-pages` 视觉 QA 闭环、单文件离线 HTML 打包、16:9 封面导出与 `exhibit-publish` 展馆移交 | ✅ 已可用 |

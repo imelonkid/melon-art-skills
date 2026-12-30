@@ -274,7 +274,9 @@ class AiImageStudioTests(unittest.TestCase):
             self.assertIn("contact_sheet.html", cs_res.stdout)
             html_text = (proj / "contact_sheet.html").read_text(encoding="utf-8")
             self.assertIn("MASCOT_DEMO", html_text)
-            self.assertIn("document.body.classList.toggle('checker')", html_text)
+            for mode in ("quarter", "gray", "checker"):
+                self.assertIn(f'data-mode="{mode}"', html_text)
+            self.assertNotIn('<details class="comparison">', html_text)
             self.assertIn("body.checker .stage", html_text)
             self.assertIn('<article class="card">', html_text)
             self.assertIn('src="assets/raw/mascot_main.png"', html_text)
@@ -289,6 +291,78 @@ class AiImageStudioTests(unittest.TestCase):
             )
             self.assertEqual(bad_res.returncode, 2)
             self.assertIn("[ERROR]", bad_res.stderr)
+
+    def test_export_help_displays_preview_scale(self) -> None:
+        result = subprocess.run(
+            [sys.executable, str(SCRIPTS_DIR / "export_assets.py"), "--help"],
+            capture_output=True, text=True, check=True,
+        )
+        self.assertIn("25%", result.stdout)
+
+    def test_contact_sheet_comparison_only_lists_existing_outputs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp)
+            items = [
+                {"id": "missing", "output": "missing.png"},
+                {"id": "base", "title": "A & <B>", "output": "a.png"},
+                {"id": "mask", "output": "b.png"},
+            ]
+            (proj / "brief.json").write_text(json.dumps({"items": items}), encoding="utf-8")
+            for name in ("a.png", "b.png"):
+                (proj / name).write_bytes(make_minimal_rgba_png(80, 40))
+            subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "export_assets.py"), "--project-dir", tmp, "contact-sheet"],
+                capture_output=True, check=True,
+            )
+            page = (proj / "contact_sheet.html").read_text(encoding="utf-8")
+            choices = re.findall(r'<option value="(\d+)">([^<]+)</option>', page)
+            self.assertEqual(choices, [("0", "#02 A &amp; &lt;B&gt;"), ("1", "#03 mask")] * 2)
+            self.assertIn('<code>missing.png</code>', page)
+
+    @unittest.skipUnless(importlib.util.find_spec("playwright"), "Optional Playwright browser checks")
+    def test_contact_sheet_browser_controls(self) -> None:
+        from playwright.sync_api import sync_playwright
+
+        with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+            if not Path(pw.chromium.executable_path).is_file():
+                self.skipTest("Chromium is not installed")
+            proj = Path(tmp)
+            items = [{"id": name, "output": name + ".png"} for name in ("base", "mask", "wide")]
+            (proj / "brief.json").write_text(json.dumps({"items": items}), encoding="utf-8")
+            for item, width in zip(items, (1024, 1024, 2048)):
+                (proj / item["output"]).write_bytes(make_minimal_rgba_png(width, 820))
+            subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "export_assets.py"), "--project-dir", tmp, "contact-sheet"],
+                capture_output=True, check=True,
+            )
+            browser = pw.chromium.launch(channel="chromium")
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto((proj / "contact_sheet.html").as_uri())
+            for mode in ("quarter", "gray", "checker"):
+                page.click(f"[data-mode={mode}]")
+            page.set_viewport_size({"width": 1200, "height": 800})
+            self.assertTrue(page.locator(".card .stage").last.evaluate("e => e.scrollWidth === e.clientWidth"))
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.click("summary")
+            page.fill("#opacity", "37")
+            layers = page.locator("#pair img")
+            self.assertEqual(layers.count(), 2)
+            self.assertEqual(layers.first.bounding_box(), layers.last.bounding_box())
+            self.assertEqual(layers.last.evaluate(
+                "e => [e.width, e.height, getComputedStyle(e).filter, getComputedStyle(e).opacity]"
+            ), [256, 205, "grayscale(1)", "0.37"])
+            page.click("[data-mode=quarter]")
+            self.assertEqual(layers.first.evaluate("e => e.width"), 1024)
+            self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
+            page.select_option("#overlay", "2")
+            self.assertIn("尺寸不一致", page.inner_text("#alignment"))
+            self.assertTrue(page.is_hidden("#pair"))
+            page.select_option("#overlay", "0")
+            self.assertTrue(page.is_disabled("#opacity"))
+            self.assertEqual(errors, [])
+            browser.close()
 
     @unittest.skipUnless(HAS_PIL, "Pillow (PIL) is not installed")
     def test_export_assets_webp_and_favicon_with_pillow(self) -> None:

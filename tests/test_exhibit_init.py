@@ -259,6 +259,13 @@ class TestExhibitInitAndAuditIntegration(unittest.TestCase):
             self.assertIn("作品定位与设计理念", doc1_text)
             self.assertIn("核心交互与四行立意", doc1_text)
             self.assertIn("视觉风格与色彩规范", doc1_text)
+            visual = doc1_text.split('id="visual-palette"', 1)[1].split("</section>", 1)[0]
+            self.assertIn("第一眼看到什么", visual)
+            self.assertIn("与相近作品的差异", visual)
+            self.assertIn('aria-labelledby="visual-review"', visual)
+            for label, status in [("工程检查", "待检查"), ("静帧观察", "待审图"),
+                                  ("交互与性能", "待实测"), ("未验证项", "待填写")]:
+                self.assertIn(f'{label}</th><td>{status}', visual)
             self.assertIn("技术架构与复刻清单", doc1_text)
             self.assertIn("香蕉厨房展馆契约核对", doc1_text)
             self.assertNotIn("https://", doc1_text)
