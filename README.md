@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-[![Skills](https://img.shields.io/badge/Skills-7_Ready-2c7a5b?style=flat-square)](#available-skills)
+[![Skills](https://img.shields.io/badge/Skills-8_Ready-2c7a5b?style=flat-square)](#available-skills)
 [![Platforms](https://img.shields.io/badge/Platforms-6_Agents-c97b18?style=flat-square)](#installation)
 [![Core](https://img.shields.io/badge/Core-Python_3_Stdlib_%2B_FFmpeg-4a5568?style=flat-square)](#dependencies)
 [![License](https://img.shields.io/badge/License-MIT-6e6354?style=flat-square)](#license)
