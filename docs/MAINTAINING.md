@@ -26,10 +26,11 @@
 ## 视觉验收回归
 
 - 默认单测检查每个 Skill 的入口、清单与 Markdown 行内链接。相对文件和图片需要随 Skill 一起分发。检查文件路径，不验证标题锚点或外部站点。
-- 联系表浏览器测试需要可选的 Python Playwright 与 Chromium。可在独立测试环境执行以下命令。仓库默认环境没有这些依赖时会跳过该用例。
+- 联系表与重打光查看器的浏览器测试需要可选的 Python Playwright 与 Chromium。可在独立测试环境执行以下命令。仓库默认环境没有这些依赖时会跳过该用例。
 
 ```bash
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 -m unittest discover -s tests -p test_ai_image_studio.py -v
+python3 -m unittest discover -s tests -p test_ai_relight_studio.py -v
 ```

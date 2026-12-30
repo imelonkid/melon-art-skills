@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""初始化 2.5D 实时重打光项目目录与三通道 Prompt 模板（纯标准库，需显式传入 --dir 与 --name）。"""
+"""初始化 2.5D 实时重打光项目目录与贴图 Prompt 模板（纯标准库，需显式传入 --dir 与 --name）。"""
 import argparse
 import json
 from datetime import datetime, timezone
@@ -97,16 +97,16 @@ def build_config(project_name: str, scene: str, aspect_ratio: str) -> dict:
 
 
 def render_prompts_markdown(project_name: str, scene: str, aspect_ratio: str, prompts: dict) -> str:
+    channels = "四通道" if "emission" in prompts else "三通道"
     lines = [
-        f"# {project_name} · 2.5D 重打光三通道 Prompt 清单",
+        f"# {project_name} · 2.5D 重打光{channels} Prompt 清单",
         "",
         f"- **场景描述**：{scene.strip() or DEFAULT_SCENE}",
         f"- **画幅比例**：`{aspect_ratio}`",
-        "- **执行顺序**：先生成并人工验收 `Albedo` 底图 → 再以 `Albedo` 为参考图分别提取 `Depth` 与 `Normal` → 运行 `build_relight_viewer.py --inline` 验证对齐与打光。",
+        "- **执行顺序**：先生成并人工验收 `Albedo` 底图 → 再以 `Albedo` 为参考图分别提取以下其余通道 → 运行 `build_relight_viewer.py --inline` 验证对齐与打光。",
         "",
     ]
-    for key in ("albedo", "depth", "normal"):
-        item = prompts[key]
+    for item in prompts.values():
         lines.append(f"## {item['title']}")
         lines.append("")
         lines.append(f"- **保存路径**：`{item['target_file']}`（支持 `.png` / `.jpg` / `.webp`）")
@@ -130,6 +130,7 @@ def init_relight_project(
     scene: str = DEFAULT_SCENE,
     aspect_ratio: str = "16:9",
     force: bool = False,
+    emission: bool = False,
 ) -> None:
     for sub in ("maps", "output"):
         (project_dir / sub).mkdir(parents=True, exist_ok=True)
@@ -140,6 +141,25 @@ def init_relight_project(
 
     prompts = build_prompts(scene, aspect_ratio)
     config = build_config(project_name, scene, aspect_ratio)
+    if emission:
+        config["maps"]["emission"] = "maps/emission.png"
+        prompts["emission"] = {
+            "title": "4) 彩色自发光图（Emission Map）",
+            "target_file": config["maps"]["emission"],
+            "requires_reference": True,
+            "reference_file": "maps/albedo.<ext>",
+            "prompt": (
+                "Create a 1:1 pixel-aligned RGB emission map from the final albedo. "
+                "Keep only visible luminous surfaces such as lamp glass and illuminated window panes "
+                "in their intended light colors. Preserve exact edges, frames and foreground occlusion. "
+                "Everything else must be pure black. No glow, reflections, cast light, labels or resizing."
+            ),
+            "checklist": [
+                "与定稿 Albedo 画布、裁切和方向完全一致，优先用无损 PNG",
+                "窗框、遮挡物和非发光表面为黑色，不烘焙光晕和反射",
+                "拉帘核对灯面边缘，夜间开关自发光检查漏光",
+            ],
+        }
     prompts_payload = {
         "project": project_name,
         "scene": config["scene"],
@@ -167,11 +187,12 @@ def init_relight_project(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="初始化 2.5D 实时重打光项目目录与三通道 Prompt 模板")
+    parser = argparse.ArgumentParser(description="初始化 2.5D 实时重打光项目目录与贴图 Prompt 模板")
     parser.add_argument("--dir", required=True, help="目标重打光项目目录路径")
     parser.add_argument("--name", required=True, help="项目名称")
     parser.add_argument("--scene", default=DEFAULT_SCENE, help="场景描述（推荐英文，包含前/中/后三层元素）")
     parser.add_argument("--aspect-ratio", default="16:9", help="目标画幅比例（默认 16:9）")
+    parser.add_argument("--emission", action="store_true", help="增加自发光贴图配置与提取提示词")
     parser.add_argument("--force", action="store_true", help="覆盖已存在的 relight.json / prompts.json / prompts.md")
     args = parser.parse_args()
     init_relight_project(
@@ -180,6 +201,7 @@ def main() -> None:
         scene=args.scene,
         aspect_ratio=args.aspect_ratio,
         force=args.force,
+        emission=args.emission,
     )
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""从 maps/{albedo,depth,normal}.* 生成 2.5D WebGL 实时重打光交互页（纯标准库，支持 --inline 零 CORS 单文件模式）。"""
+"""从三张核心贴图与可选自发光贴图 生成 2.5D WebGL 实时重打光交互页（纯标准库，支持 --inline 零 CORS 单文件模式）。"""
 import argparse
 import base64
 import html
@@ -23,6 +23,8 @@ def find_map_file(project_dir: Path, channel: str, configured: str | None = None
         candidate = cfg_path if cfg_path.is_absolute() else (project_dir / cfg_path)
         if candidate.is_file():
             return candidate
+        if channel == "emission" and cfg_path != Path("maps/emission.png"):
+            return None  # Never substitute an unrelated file for a custom lamp map.
 
     maps_dir = project_dir / "maps"
     for ext in SUPPORTED_EXTS:
@@ -33,6 +35,8 @@ def find_map_file(project_dir: Path, channel: str, configured: str | None = None
     if maps_dir.is_dir():
         prefix = f"{channel}."
         for entry in sorted(maps_dir.iterdir()):
+            if channel == "emission" and entry.stem.lower() != channel:
+                continue
             if entry.is_file() and entry.name.lower().startswith(prefix) and entry.suffix.lower() in MIME_MAP:
                 return entry
     return None
@@ -66,6 +70,7 @@ def render_viewer_html(
     inline: bool,
     defaults: dict,
     map_names: dict[str, str],
+    emission_src: str | None = None,
 ) -> str:
     esc_title = html.escape(title)
     esc_scene = html.escape(scene)
@@ -85,6 +90,7 @@ def render_viewer_html(
             "albedo": albedo_src,
             "depth": depth_src,
             "normal": normal_src,
+            "emission": emission_src,
             "inline": inline,
             "defaults": {
                 "useIgn": use_ign_default,
@@ -101,6 +107,7 @@ def render_viewer_html(
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
+<link rel="icon" href="data:," />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>{esc_title} · 2.5D 实时重打光交互页</title>
 <style>
@@ -221,9 +228,7 @@ def render_viewer_html(
     z-index: 4;
   }}
   .stage-modes {{
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
+    margin-top: 10px;
     display: inline-flex;
     flex-wrap: wrap;
     gap: 4px;
@@ -376,6 +381,7 @@ def render_viewer_html(
   }}
   .compare-tabs {{
     display: inline-flex;
+    flex-wrap: wrap;
     gap: 6px;
   }}
   .cc-btn {{
@@ -393,6 +399,17 @@ def render_viewer_html(
     color: #1F1608;
     font-weight: 600;
   }}
+  .cc-viewport {{ overflow: auto; }}
+  .cc-viewport:has(.native) {{ max-height: 65vh; }}
+  .cc-stage.native {{
+    width: var(--map-width);
+    height: var(--map-height);
+    margin: auto;
+    border: none;
+    border-radius: 0;
+    touch-action: auto;
+  }}
+  .native .cc-tag, .native .cc-knob {{ display: none; }}
   .cc-stage {{
     position: relative;
     border-radius: 12px;
@@ -477,6 +494,20 @@ def render_viewer_html(
     color: var(--muted);
     padding: 0 4px;
   }}
+  .sun-controls {{ display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: 1 1 460px; font-size: 13px; }}
+  #timeSlider {{ flex: 1 1 140px; min-width: 90px; accent-color: var(--amber); }}
+  #emissionToggle {{ accent-color: var(--amber); }}
+  #timeValue {{ min-width: 4ch; font-family: var(--mono); }}
+  .footer-info {{ overflow-wrap: anywhere; }}
+  @media (max-width: 640px) {{
+    body {{ padding: 10px; }}
+    .stage-modes {{ border-radius: 14px; display: flex; }}
+    .sm-btn {{ flex: 1 0 auto; padding: 6px 8px; }}
+    .stage-badge {{ display: none; }}
+    .cc-tag {{ padding: 3px 5px; font-size: 10px; }}
+    .cg-btn {{ padding: 4px 7px; }}
+    .color-group {{ flex-wrap: wrap; }}
+  }}
   .hidden {{ display: none !important; }}
 </style>
 </head>
@@ -498,14 +529,16 @@ def render_viewer_html(
         <div id="stageFrame" class="stage-frame">
           <canvas id="glCanvas" width="1280" height="720" class="stage-canvas"></canvas>
           <div id="stageBadge" class="stage-badge">移动鼠标打光 · 滚轮调 Z={light_z_default:.2f}</div>
-          <div class="stage-modes" role="tablist" aria-label="视图模式切换">
-            <button class="sm-btn active" type="button" data-mode="0">重打光</button>
-            <button class="sm-btn" type="button" data-mode="1">原图 Albedo</button>
-            <button class="sm-btn" type="button" data-mode="2">深度 Depth</button>
-            <button class="sm-btn" type="button" data-mode="3">法线 Normal</button>
-            <button class="sm-btn" type="button" data-mode="compare">拉帘对齐</button>
-          </div>
-          <div id="errorBanner" class="error-banner"></div>
+          <div id="errorBanner" class="error-banner" role="alert"></div>
+        </div>
+        <div class="stage-modes" role="group" aria-label="视图模式切换">
+          <button class="sm-btn active" type="button" data-mode="0">重打光</button>
+          <button class="sm-btn" type="button" data-mode="5">昼夜</button>
+          <button class="sm-btn" type="button" data-mode="1">原图 Albedo</button>
+          <button class="sm-btn" type="button" data-mode="2">深度 Depth</button>
+          <button class="sm-btn" type="button" data-mode="3">法线 Normal</button>
+          {'<button class="sm-btn" type="button" data-mode="4">自发光 Emission</button>' if emission_src else ''}
+          <button class="sm-btn" type="button" data-mode="compare" disabled>拉帘对齐</button>
         </div>
       </div>
 
@@ -518,23 +551,27 @@ def render_viewer_html(
           <div class="compare-tabs">
             <button id="cmpDepthBtn" class="cc-btn active" type="button">对比 Depth 深度图</button>
             <button id="cmpNormalBtn" class="cc-btn" type="button">对比 Normal 法线图</button>
-            <button id="backToRelightBtn" class="cc-btn" type="button">返回 WebGL 重打光</button>
+            {'<button id="cmpEmissionBtn" class="cc-btn" type="button">对比 Emission 自发光图</button>' if emission_src else ''}
+            <button id="nativeSize" class="cc-btn" type="button" aria-pressed="false">原尺寸 1:1</button>
+            <button id="backToRelightBtn" class="cc-btn" type="button">返回查看器</button>
           </div>
         </div>
-        <div id="ccStage" class="cc-stage">
-          <img id="ccRightImg" class="cc-img" alt="右侧对比通道" draggable="false" />
-          <div id="ccOverlay" class="cc-overlay" style="clip-path: inset(0 48% 0 0);">
-            <img id="ccLeftImg" class="cc-img" alt="左侧 Albedo 原图" draggable="false" />
-          </div>
-          <span class="cc-tag left">左侧 · ALBEDO 固有色</span>
-          <span id="ccRightTag" class="cc-tag right">右侧 · DEPTH 灰度深度图</span>
-          <div id="ccDivider" class="cc-divider" style="left: 52%;">
-            <div class="cc-knob">⇄</div>
+        <div class="cc-viewport">
+          <div id="ccStage" class="cc-stage">
+            <img id="ccRightImg" class="cc-img" alt="右侧对比通道" draggable="false" />
+            <div id="ccOverlay" class="cc-overlay" style="clip-path: inset(0 48% 0 0);">
+              <img id="ccLeftImg" class="cc-img" alt="左侧 Albedo 原图" draggable="false" />
+            </div>
+            <span class="cc-tag left">左侧 · ALBEDO 固有色</span>
+            <span id="ccRightTag" class="cc-tag right">右侧 · DEPTH 灰度深度图</span>
+            <div id="ccDivider" class="cc-divider" style="left: 52%;">
+              <div class="cc-knob">⇄</div>
+            </div>
           </div>
         </div>
         <div class="cc-range-row">
           <span>0%</span>
-          <input id="ccSlider" type="range" min="4" max="96" step="0.5" value="52" aria-label="拉帘分割位置" />
+          <input id="ccSlider" type="range" min="0" max="100" step="0.5" value="52" aria-label="拉帘分割位置" />
           <span>100%</span>
         </div>
       </div>
@@ -555,7 +592,15 @@ def render_viewer_html(
           </label>
         </div>
 
-        <div class="ctrl-group">
+        <div class="sun-controls hidden" id="sunControls">
+          <button class="cc-btn" type="button" data-time="0">白昼</button>
+          <button class="cc-btn" type="button" data-time="50">黄昏</button>
+          <button class="cc-btn" type="button" data-time="100">夜晚</button>
+          <input type="range" id="timeSlider" min="0" max="100" value="50" aria-label="昼夜进度" />
+          <output id="timeValue" for="timeSlider">50%</output>
+          {'<label><input id="emissionToggle" type="checkbox" checked /> 自发光</label>' if emission_src else ''}
+        </div>
+        <div class="ctrl-group" id="pointControls">
           <div class="color-group" role="group" aria-label="光源色温预设">
             <button class="cg-btn {'active' if preset_default == 'warm' else ''}" type="button" data-preset="warm">暖烛光</button>
             <button class="cg-btn {'active' if preset_default == 'neutral' else ''}" type="button" data-preset="neutral">中性棚拍</button>
@@ -571,8 +616,8 @@ def render_viewer_html(
     </section>
 
     <div class="footer-info">
-      <span>贴图源：albedo={html.escape(map_names['albedo'])} · depth={html.escape(map_names['depth'])} · normal={html.escape(map_names['normal'])}</span>
-      <span>交互提示：移动鼠标控制点光源 XY · 滚轮调节光源 Z 高度</span>
+      <span>贴图源：{" · ".join(html.escape(name) for name in map_names.values())}</span>
+      <span>重打光模式可移动点光源，昼夜模式可拖动时间滑块。</span>
     </div>
   </div>
 
@@ -600,6 +645,9 @@ varying vec2 vUv;
 uniform sampler2D uAlbedo;
 uniform sampler2D uDepth;
 uniform sampler2D uNormal;
+uniform sampler2D uEmission;
+uniform float uTimeOfDay;
+uniform int uLamps;
 uniform vec3 uLight;
 uniform vec3 uColor;
 uniform int uMode;
@@ -621,14 +669,25 @@ void main() {{
   if (uMode == 2) {{ gl_FragColor = vec4(vec3(depth), 1.0); return; }}
   if (uMode == 3) {{ gl_FragColor = vec4(texture2D(uNormal, vUv).rgb, 1.0); return; }}
 
+  if (uMode == 4) {{
+    vec4 lamp = texture2D(uEmission, vUv);
+    gl_FragColor = vec4(lamp.rgb * lamp.a, 1.0);
+    return;
+  }}
+
   float nx = uFlipX == 1 ? -rawN.x : rawN.x;
   float ny = uFlipY == 1 ? -rawN.y : rawN.y;
   vec3 N = normalize(vec3(nx, ny, max(rawN.z, 0.14)));
 
+  // UV y increases downwards. The sky light has parallel rays, unlike the pointer.
+  float sunset = smoothstep(0.0, 0.5, uTimeOfDay);
+  float night = smoothstep(0.5, 1.0, uTimeOfDay);
+  vec3 sun = mix(vec3(-0.42, -0.65, 0.86), vec3(-0.95, -0.12, 0.34), sunset);
+  sun = mix(sun, vec3(0.65, -0.58, 0.55), night);
   vec3 pos = vec3(vUv.x, vUv.y, depth * 0.55);
   vec3 Lvec = uLight - pos;
   float dist = length(Lvec);
-  vec3 L = normalize(Lvec);
+  vec3 L = normalize(uMode == 5 ? sun : Lvec);
   vec3 V = vec3(0.0, 0.0, 1.0);
   vec3 H = normalize(L + V);
 
@@ -637,6 +696,10 @@ void main() {{
   float atten = 1.0 / (1.0 + 2.2 * dist * dist);
 
   // Screen-space raymarching shadows: 64 steps + IGN vs raw 44 fixed steps
+  vec3 rayEnd = uMode == 5
+    ? vec3(vUv, depth) + sun * vec3(uRes.y / uRes.x, 1.0, 1.0) * 0.22
+    : uLight;
+  float receiver = smoothstep(0.08, 0.3, depth);
   float jitter = uUseIgn == 1 ? ign(gl_FragCoord.xy) : 0.0;
   float shadow = 1.0;
   for (int i = 1; i <= 64; i++) {{
@@ -644,20 +707,40 @@ void main() {{
     float denom = uUseIgn == 1 ? 64.0 : 44.0;
     float t = (float(i) - 1.0 + jitter) / denom;
     if (t <= 0.015 || t >= 0.985) continue;
-    vec2 sUv = mix(vUv, uLight.xy, t);
-    float rayZ = mix(depth, uLight.z, t);
+    vec2 sUv = mix(vUv, rayEnd.xy, t);
+    float rayZ = mix(depth, rayEnd.z, t);
     float occ = texture2D(uDepth, sUv).r - rayZ;
+    // Limit directional screen-space shadows to nearby receivers. Fade at the
+    // ray boundary and on the far background.
+    float strength = uMode == 5
+      ? receiver * (1.0 - smoothstep(0.0, 1.0, t))
+      : 1.0;
     if (uUseIgn == 1) {{
       float penumbra = 0.014 + t * 0.055;
-      shadow = min(shadow, 1.0 - smoothstep(0.008, 0.008 + penumbra, occ));
+      shadow = min(shadow, 1.0 - strength * smoothstep(0.008, 0.008 + penumbra, occ));
     }} else {{
       if (occ > 0.012) {{
-        shadow = 0.0;
-        break;
+        shadow = min(shadow, 1.0 - strength);
+        if (shadow == 0.0) break;
       }}
     }}
   }}
   shadow = mix(0.14, 1.0, shadow);
+
+  if (uMode == 5) {{
+    vec3 sky = mix(vec3(0.42, 0.49, 0.57), vec3(0.22, 0.14, 0.19), sunset);
+    vec3 direct = mix(vec3(0.93, 0.83, 0.68), vec3(1.23, 0.47, 0.13), sunset);
+    sky = mix(sky, vec3(0.025, 0.044, 0.102), night);
+    direct = mix(direct, vec3(0.075, 0.16, 0.31), night);
+    // Approximate linear-light compositing. Lamps are independent of cast shadows.
+    vec3 radiance = pow(albedo, vec3(2.2)) * (sky + direct * diff * shadow);
+    if (uLamps == 1) {{
+      vec4 lamp = texture2D(uEmission, vUv);
+      radiance += pow(lamp.rgb, vec3(2.2)) * lamp.a * smoothstep(0.28, 0.8, uTimeOfDay);
+    }}
+    gl_FragColor = vec4(pow(min(radiance, vec3(1.0)), vec3(1.0 / 2.2)), 1.0);
+    return;
+  }}
 
   vec3 ambient = albedo * vec3(0.11, 0.12, 0.15);
   vec3 lit = albedo * uColor * (diff * 1.45 + 0.12) * atten * shadow;
@@ -710,6 +793,7 @@ const ccDivider = document.getElementById('ccDivider');
 const ccRightTag = document.getElementById('ccRightTag');
 const ccSlider = document.getElementById('ccSlider');
 const cmpDepthBtn = document.getElementById('cmpDepthBtn');
+const cmpEmissionBtn = document.getElementById('cmpEmissionBtn');
 const cmpNormalBtn = document.getElementById('cmpNormalBtn');
 const backToRelightBtn = document.getElementById('backToRelightBtn');
 
@@ -739,7 +823,7 @@ function syncControlLabels() {{
 }}
 
 function setSplit(pct) {{
-  const clamped = Math.round(Math.min(96, Math.max(4, pct)) * 10) / 10;
+  const clamped = Math.round(Math.min(100, Math.max(0, pct)) * 10) / 10;
   state.splitPct = clamped;
   ccOverlay.style.clipPath = `inset(0 ${{100 - clamped}}% 0 0)`;
   ccDivider.style.left = `${{clamped}}%`;
@@ -748,8 +832,9 @@ function setSplit(pct) {{
 
 function setCompareRight(channel) {{
   state.compareRight = channel;
-  ccRightImg.src = channel === 'depth' ? RELIGHT_CONFIG.depth : RELIGHT_CONFIG.normal;
-  ccRightTag.textContent = channel === 'depth' ? '右侧 · DEPTH 灰度深度图' : '右侧 · NORMAL 切线法线图';
+  ccRightImg.src = RELIGHT_CONFIG[channel];
+  ccRightTag.textContent = '右侧 · ' + channel.toUpperCase();
+  cmpEmissionBtn?.classList.toggle('active', channel === 'emission');
   cmpDepthBtn.classList.toggle('active', channel === 'depth');
   cmpNormalBtn.classList.toggle('active', channel === 'normal');
 }}
@@ -764,7 +849,10 @@ function setViewMode(modeValue) {{
     state.compareMode = false;
     state.mode = Number(modeValue);
     webglSection.classList.remove('hidden');
-    relightControls.classList.remove('hidden');
+    relightControls.classList.toggle('hidden', state.mode !== 0 && state.mode !== 5);
+    document.getElementById('pointControls').classList.toggle('hidden', state.mode !== 0);
+    document.getElementById('sunControls').classList.toggle('hidden', state.mode !== 5);
+    stageBadge.classList.toggle('hidden', state.mode !== 0);
     comparePanel.classList.remove('active');
   }}
   document.querySelectorAll('.sm-btn').forEach((btn) => {{
@@ -776,9 +864,31 @@ document.querySelectorAll('.sm-btn').forEach((btn) => {{
   btn.addEventListener('click', () => setViewMode(btn.dataset.mode));
 }});
 
-backToRelightBtn.addEventListener('click', () => setViewMode('0'));
+backToRelightBtn.addEventListener('click', () => setViewMode(state.mode));
 cmpDepthBtn.addEventListener('click', () => setCompareRight('depth'));
 cmpNormalBtn.addEventListener('click', () => setCompareRight('normal'));
+
+cmpEmissionBtn?.addEventListener('click', () => setCompareRight('emission'));
+
+const timeSlider = document.getElementById('timeSlider');
+const emissionToggle = document.getElementById('emissionToggle');
+function setTime(value) {{
+  timeSlider.value = value;
+  document.getElementById('timeValue').textContent = value + '%';
+  for (const btn of document.querySelectorAll('[data-time]')) {{
+    btn.classList.toggle('active', btn.dataset.time === value);
+  }}
+}}
+timeSlider.oninput = () => setTime(timeSlider.value);
+for (const btn of document.querySelectorAll('[data-time]')) btn.onclick = () => setTime(btn.dataset.time);
+setTime(timeSlider.value);
+
+const nativeSize = document.getElementById('nativeSize');
+nativeSize.onclick = () => {{
+  const native = ccStage.classList.toggle('native');
+  nativeSize.classList.toggle('active', native);
+  nativeSize.setAttribute('aria-pressed', native);
+}};
 
 let draggingCurtain = false;
 function updateCurtainFromClientX(clientX) {{
@@ -787,6 +897,7 @@ function updateCurtainFromClientX(clientX) {{
   setSplit(((clientX - r.left) / r.width) * 100);
 }}
 ccStage.addEventListener('pointerdown', (e) => {{
+  if (e.pointerType === 'touch' && ccStage.classList.contains('native')) return;
   draggingCurtain = true;
   ccStage.setPointerCapture(e.pointerId);
   updateCurtainFromClientX(e.clientX);
@@ -822,6 +933,7 @@ document.querySelectorAll('.cg-btn').forEach((btn) => {{
 }});
 
 function updatePointer(clientX, clientY) {{
+  if (state.mode !== 0) return;
   const rect = canvas.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return;
   state.targetX = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
@@ -830,6 +942,7 @@ function updatePointer(clientX, clientY) {{
 stageFrame.addEventListener('pointermove', (e) => updatePointer(e.clientX, e.clientY));
 stageFrame.addEventListener('pointerdown', (e) => updatePointer(e.clientX, e.clientY));
 stageFrame.addEventListener('wheel', (e) => {{
+  if (state.mode !== 0) return;
   e.preventDefault();
   const next = state.lightZ - Math.sign(e.deltaY) * 0.05;
   state.lightZ = Math.round(Math.min(1.10, Math.max(0.25, next)) * 100) / 100;
@@ -849,39 +962,42 @@ function compileShader(gl, type, src) {{
   return s;
 }}
 
-function loadTexture(gl, unit, url, onDimensions) {{
-  return new Promise((resolve, reject) => {{
-    const tex = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(
-      gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0,
-      gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 255, 255])
-    );
+async function loadMaps(gl) {{
+  const channels = ['albedo', 'depth', 'normal'];
+  if (RELIGHT_CONFIG.emission) channels.push('emission');
+  const images = await Promise.all(channels.map(channel => new Promise((resolve, reject) => {{
     const img = new Image();
-    if (!url.startsWith('data:')) {{
-      img.crossOrigin = 'anonymous';
+    if (!RELIGHT_CONFIG.inline) img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(channel + ' 贴图载入失败，请检查文件和访问路径。'));
+    img.src = RELIGHT_CONFIG[channel];
+  }})));
+  const w = images[0].naturalWidth, h = images[0].naturalHeight;
+  for (const [unit, img] of images.entries()) {{
+    if (img.naturalWidth !== w || img.naturalHeight !== h) {{
+      throw new Error(`${{channels[unit]}} 尺寸 ${{img.naturalWidth}}×${{img.naturalHeight}} 与 Albedo ${{w}}×${{h}} 不一致，请按同一画布重新导出。`);
     }}
-    img.onload = () => {{
-      try {{
-        if (onDimensions && img.naturalWidth > 0 && img.naturalHeight > 0) {{
-          onDimensions(img.naturalWidth, img.naturalHeight);
-        }}
-        gl.activeTexture(gl.TEXTURE0 + unit);
-        gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-        resolve();
-      }} catch (err) {{
-        reject(err);
-      }}
-    }};
-    img.onerror = () => reject(new Error(`贴图加载失败: ${{url.slice(0, 64)}}`));
-    img.src = url;
-  }});
+  }}
+  if (Math.max(w, h) > gl.getParameter(gl.MAX_TEXTURE_SIZE)) {{
+    throw new Error('贴图尺寸超过本机 WebGL 上限，请等比缩小所有通道。');
+  }}
+  for (const [unit, img] of images.entries()) {{
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  }}
+  const scale = Math.min(1, 1920 / w);
+  canvas.width = Math.max(1, Math.round(w * scale));
+  canvas.height = Math.max(1, Math.round(h * scale));
+  ccStage.style.setProperty('--map-width', w + 'px');
+  ccStage.style.setProperty('--map-height', h + 'px');
+  stageFrame.style.aspectRatio = ccStage.style.aspectRatio = `${{w}} / ${{h}}`;
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  document.querySelector('[data-mode="compare"]').disabled = false;
 }}
 
 async function boot() {{
@@ -920,6 +1036,9 @@ async function boot() {{
   gl.uniform1i(gl.getUniformLocation(prog, 'uDepth'), 1);
   gl.uniform1i(gl.getUniformLocation(prog, 'uNormal'), 2);
 
+  if (RELIGHT_CONFIG.emission) gl.uniform1i(gl.getUniformLocation(prog, 'uEmission'), 3);
+  const uTimeLoc = gl.getUniformLocation(prog, 'uTimeOfDay');
+  const uLampsLoc = gl.getUniformLocation(prog, 'uLamps');
   const uLightLoc = gl.getUniformLocation(prog, 'uLight');
   const uColorLoc = gl.getUniformLocation(prog, 'uColor');
   const uModeLoc = gl.getUniformLocation(prog, 'uMode');
@@ -929,24 +1048,11 @@ async function boot() {{
   const uResLoc = gl.getUniformLocation(prog, 'uRes');
 
   try {{
-    await Promise.all([
-      loadTexture(gl, 0, RELIGHT_CONFIG.albedo, (w, h) => {{
-        const maxW = 1920;
-        const scale = w > maxW ? maxW / w : 1;
-        canvas.width = Math.max(1, Math.round(w * scale));
-        canvas.height = Math.max(1, Math.round(h * scale));
-        stageFrame.style.aspectRatio = `${{w}} / ${{h}}`;
-        ccStage.style.aspectRatio = `${{w}} / ${{h}}`;
-        gl.viewport(0, 0, canvas.width, canvas.height);
-      }}),
-      loadTexture(gl, 1, RELIGHT_CONFIG.depth),
-      loadTexture(gl, 2, RELIGHT_CONFIG.normal),
-    ]);
+    await loadMaps(gl);
   }} catch (err) {{
-    const hint = RELIGHT_CONFIG.inline
-      ? '请检查三张贴图文件是否损坏。'
-      : '检测到本地 file:// 跨域拦截（CORS）。请改用 build_relight_viewer.py --inline 生成单文件离线版，或通过本地 HTTP 服务打开。';
-    showError(`贴图载入 WebGL 失败：${{hint}}`);
+    const hint = !RELIGHT_CONFIG.inline && location.protocol === 'file:'
+      ? ' 外部贴图请通过 HTTP 访问，或使用 --inline 构建离线页。' : '';
+    showError(err.message + hint);
     return;
   }}
 
@@ -955,6 +1061,8 @@ async function boot() {{
       state.curX += (state.targetX - state.curX) * 0.14;
       state.curY += (state.targetY - state.curY) * 0.14;
       const c = COLOR_MAP[state.preset] || COLOR_MAP.warm;
+      gl.uniform1f(uTimeLoc, timeSlider.valueAsNumber / 100);
+      gl.uniform1i(uLampsLoc, emissionToggle?.checked ? 1 : 0);
       gl.uniform3f(uLightLoc, state.curX, state.curY, state.lightZ);
       gl.uniform3f(uColorLoc, c[0], c[1], c[2]);
       gl.uniform1i(uModeLoc, state.mode);
@@ -987,19 +1095,20 @@ def build_relight_viewer(
 
     found: dict[str, Path] = {}
     missing: list[str] = []
-    for channel in ("albedo", "depth", "normal"):
-        hit = find_map_file(project_dir, channel, cfg_maps.get(channel))
-        if hit is None:
-            missing.append(f"maps/{channel}.(png|webp|jpg|jpeg)")
-        else:
+    for channel in ("albedo", "depth", "normal", "emission"):
+        configured = cfg_maps.get(channel)
+        hit = find_map_file(project_dir, channel, configured)
+        if hit is not None:
             found[channel] = hit
+        elif channel != "emission" or configured:
+            missing.append(configured or f"maps/{channel}.(png|webp|jpg|jpeg)")
 
     if missing:
         raise FileNotFoundError(
             f"缺少必需通道贴图，请先补齐后再构建：{', '.join(missing)}（项目目录：{project_dir.resolve()}）"
         )
 
-    out = output_path if output_path is not None else (project_dir / "output" / "relight_viewer.html")
+    out = output_path if output_path is not None else Path("output/relight_viewer.html")
     if not out.is_absolute():
         out = project_dir / out
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -1018,6 +1127,7 @@ def build_relight_viewer(
         albedo_src=albedo_src,
         depth_src=depth_src,
         normal_src=normal_src,
+        emission_src=encode_map_source(found["emission"], out, inline) if "emission" in found else None,
         inline=inline,
         defaults=defaults,
         map_names={k: v.name for k, v in found.items()},
@@ -1034,7 +1144,7 @@ def main() -> None:
     parser.add_argument(
         "--inline",
         action="store_true",
-        help="将 Albedo / Depth / Normal 编码为 Base64 Data URI 内联进单文件 HTML（零 CORS 离线可双击打开）",
+        help="将全部贴图（含可选 Emission）编码为 Base64 Data URI 内联进单文件 HTML（零 CORS 离线可双击打开）",
     )
     parser.add_argument("--output", default=None, help="自定义输出 HTML 路径（默认 output/relight_viewer.html）")
     parser.add_argument("--title", default=None, help="自定义页面标题（默认读取 relight.json 的 project）")
