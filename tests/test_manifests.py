@@ -99,6 +99,7 @@ class TestMultiPlatformManifests(unittest.TestCase):
             fm = parse_frontmatter(skill_md)
             self.assertEqual(fm.get("name"), name, f"{skill_md.relative_to(ROOT)} frontmatter name 与目录名不一致")
             desc = fm.get("description", "")
+            self.assertNotRegex(desc, r"[<>]", f"{skill_md.relative_to(ROOT)} description 不能含尖括号")
             self.assertTrue(desc, f"{skill_md.relative_to(ROOT)} 缺少 description")
             self.assertTrue(
                 any(token in desc for token in ("不用于", "不适用", "Don't use")),

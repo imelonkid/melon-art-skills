@@ -24,7 +24,7 @@ description: 通用 AI 静态视觉资产生产工作流，适用于独立单图
 ├── brief.json               # 项目规格、视觉圣经（Style Bible）、主体锚点与资产清单
 ├── prompts.md               # 由 prompt_builder.py 编译出的标准化英文 Prompt 清单
 ├── jobs.json                # 可选：供自动化生图 CLI 批量执行的任务清单
-├── contact_sheet.html       # 暖米白审图联系表（内置透明通道棋盘格切换与 Prompt 复制）
+├── contact_sheet.html       # 暖米白审图联系表（内置 25% 缩略、灰度、透明棋盘格、贴图叠合与 Prompt 复制）
 └── assets/
     ├── refs/                # 参考图 / 角色定妆照 / 品牌色卡
     ├── raw/                 # 模型原始高清出图（PNG/JPG/WebP）
@@ -35,7 +35,7 @@ description: 通用 AI 静态视觉资产生产工作流，适用于独立单图
 
 - 初始化项目：`python3 <skill_dir>/scripts/init_image_project.py --dir <image_project_dir> --name <project_name> --preset <single|turnaround|mascot|icon_pack>`
 - 编译 Prompt 与任务清单：`python3 <skill_dir>/scripts/prompt_builder.py --project-dir <image_project_dir>`
-- 生成联系表 / 探针 / 导出 WebP 与 Favicon：`python3 <skill_dir>/scripts/export_assets.py --project-dir <image_project_dir> <contact-sheet|inspect|favicon|webp>`
+- [生成联系表 / 探针 / 导出 WebP 与 Favicon](scripts/export_assets.py)：`python3 <skill_dir>/scripts/export_assets.py --project-dir <image_project_dir> <contact-sheet|inspect|favicon|webp>`
 
 ---
 
@@ -65,11 +65,13 @@ description: 通用 AI 静态视觉资产生产工作流，适用于独立单图
 
 ### Phase 2：首张锚点出图与人工审图（核心卡点）
 - 可通过交互式生图通道（如内置 `image-generator` / 网页端）或自动化 CLI（`gemini-api image` + `gemini-nano-banana-3`）先出 1–2 张基准图保存到 `assets/refs/` 或 `assets/raw/`。
-- 运行 `export_assets.py --project-dir <dir> contact-sheet` 生成审图联系表，让用户确认画风、配色与细节无误，再批量扩展剩余资产。
+- 运行 `export_assets.py --project-dir <dir> contact-sheet`，打开 `contact_sheet.html`。联系表读取 `brief.json` 中每项的 `output`，参考图需要列入条目才能参与对照。
+- 先看全图，再组合「原图 25%」与「灰度」检查主角剪影、明暗主次与留白。25% 按原图宽高计算，超出卡片可滚动。系列图盖住标题后仍应能从轮廓和构图区分。由用户确认首张画风、配色与细节后再批量扩展。
 
 ### Phase 3：批量出图与多图锁一致性
 - 后续每张资产都引用已确认的基准参考图（`refs`），确保角色面部、材质线条、色温保持一致。
-- 透明底资产如需抠图，可在 `contact_sheet.html` 切换「棋盘格背景」肉眼核查边缘无残留白边或绿边。
+- 使用「透明棋盘格」检查透明边缘的白边和绿边。
+- 需要配准的颜色、法线、发光或遮罩图共用画布、裁切和朝向。至少两张输出存在时，展开「贴图对齐检查」，选取同一对象的底图与叠图。关闭缩略后拖动不透明度，检查轮廓、遮挡边界和窗灯锚点。尺寸一致只说明可以叠合。发现偏移时回查源图导出，修复后同位置复看。
 
 ### Phase 4：多端规格导出与交付验收
 - **Web 站点资产**：执行 `export_assets.py --project-dir <dir> webp --max-width 1600 --quality 85`（需本地安装 `cwebp`、`ffmpeg` 或 Python `Pillow` 之一）生成轻量 WebP。
@@ -78,6 +80,7 @@ description: 通用 AI 静态视觉资产生产工作流，适用于独立单图
 ---
 
 ## 4. 交付前自检
+- [ ] 分别记录导出检查结果、实际审图结论与未验证项。附上文件、检查模式、可见问题及修复后的对照。
 - [ ] 所有物料隔离在 `<image_project_dir>` 内，Skill 目录纯净无残留。
 - [ ] `brief.json` 与 `prompts.md` 已同步，系列资产共享同一套视觉圣经后缀。
 - [ ] 透明底资产已在 `contact_sheet.html` 棋盘格模式下核验边缘干净，无假格子背景。

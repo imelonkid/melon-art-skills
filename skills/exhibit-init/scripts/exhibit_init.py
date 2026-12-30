@@ -1069,6 +1069,7 @@ def build_design_doc_html(
       font-size: 14px;
     }}
     table.spec-table th, table.spec-table td {{
+      overflow-wrap: anywhere;
       text-align: left;
       padding: 10px 12px;
       border-bottom: 1px solid var(--line);
@@ -1221,6 +1222,26 @@ def build_design_doc_html(
       <div class="swatch-grid">
 {swatches_html}
       </div>
+      <div class="pillars" id="visual-goals">
+        <div class="pillar">
+          <h3>第一眼看到什么</h3>
+          <p>写下主体、视线落点和一个能从缩略图认出的细节。哪些区域要为标题和控件留白？</p>
+        </div>
+        <div class="pillar">
+          <h3>与相近作品的差异</h3>
+          <p>选一件相近作品作对照。遮住标题、去掉颜色后，轮廓、空间布局或交互路径有何不同？</p>
+        </div>
+      </div>
+      <h3 id="visual-review">视觉验收记录</h3>
+      <p>记录实际看到的效果和证据路径。构建与契约检查通过后，仍需打开作品逐项核对。</p>
+      <table class="spec-table" aria-labelledby="visual-review">
+        <tbody>
+          <tr><th scope="row">工程检查</th><td>待检查 · 填写构建、契约与自动化测试结果。</td></tr>
+          <tr><th scope="row">静帧观察</th><td>待审图 · 附主画面与灰度缩略图，说明主次关系和辨识度。</td></tr>
+          <tr><th scope="row">交互与性能</th><td>待实测 · 记录设备、视口、操作与控件遮挡情况。测过帧率时注明测量方式。</td></tr>
+          <tr><th scope="row">未验证项</th><td>待填写 · 列出缺少的状态或设备、已知问题和复查结果。</td></tr>
+        </tbody>
+      </table>
     </section>
 
     <section class="card" id="architecture">

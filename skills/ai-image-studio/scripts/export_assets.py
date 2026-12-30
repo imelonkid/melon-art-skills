@@ -3,7 +3,7 @@
 
 子命令：
   inspect        只读输出项目内图片尺寸、格式、体积与透明通道信息（JSON）
-  contact-sheet  生成暖米白审图联系表 contact_sheet.html（支持透明棋盘格切换与复制 Prompt）
+  contact-sheet  生成暖米白审图联系表 contact_sheet.html（支持缩略、灰度、棋盘格、贴图叠合与复制 Prompt）
   webp           将 raw/ 或指定图片批量转为轻量 WebP 输出到 assets/exports/
   favicon        将单张透明正方形源图一键导出为多尺寸 Favicon 套装（.ico + PNG + WebP）
 """
@@ -92,16 +92,22 @@ def cmd_contact_sheet(project_dir: Path) -> Path:
     items = brief.get("items", [])
 
     cards: list[str] = []
+    options: list[str] = []
     for idx, item in enumerate(items, 1):
         item_id = str(item.get("id", f"item_{idx:02d}"))
         out_rel = item.get("output", f"assets/raw/{item_id}.png")
         out_path = project_dir / out_rel
         exists = out_path.is_file()
         meta = inspect_image(out_path) if exists else {}
-        dim_str = f"{meta.get('width')}×{meta.get('height')}" if meta.get("width") else "待生成"
+        dim_str = "读取中" if exists else "待生成"
+        if meta.get("width"):
+            dim_str = f"{meta['width']}×{meta['height']}"
         size_kb = f"{meta.get('size_bytes', 0) / 1024:.1f} KB" if exists else "—"
         alpha_str = " · 透明" if meta.get("has_alpha") else ""
         prompt_text = compiled_prompts.get(item_id) or str(item.get("subject_prompt", ""))
+        if exists:
+            label = html.escape(item.get("title") or item_id)
+            options.append(f'<option value="{len(options)}">#{idx:02d} {label}</option>')
         media_html = (
             f'<img src="{html.escape(out_rel)}" alt="{html.escape(item.get("title", ""))}" />'
             if exists
@@ -113,7 +119,7 @@ def cmd_contact_sheet(project_dir: Path) -> Path:
               <div class="head">
                 <span class="badge">#{idx:02d}</span>
                 <strong>{html.escape(item.get("title", item_id))}</strong>
-                <span class="meta">{html.escape(item.get("kind", "single"))} · {dim_str} · {size_kb}{alpha_str}</span>
+                <span class="meta">{html.escape(item.get("kind", "single"))} · <span class="dimensions">{dim_str}</span> · {size_kb}{alpha_str}</span>
               </div>
               <div class="stage">{media_html}</div>
               <div class="prompt-row">
@@ -123,6 +129,21 @@ def cmd_contact_sheet(project_dir: Path) -> Path:
             </article>
             """
         )
+
+    comparison = ""
+    if len(options) >= 2:
+        choices = "".join(options)
+        comparison = f"""
+        <details class="comparison">
+          <summary>贴图对齐检查</summary>
+          <div class="tools">
+            <label>底图 <select id="base">{choices}</select></label>
+            <label>叠图 <select id="overlay">{choices}</select></label>
+            <label>叠图不透明度 <input type="range" id="opacity" value="50" disabled /></label>
+          </div>
+          <p role="status" id="alignment"></p>
+          <div class="stage" id="pair" hidden></div>
+        </details>"""
 
     page = f"""<!doctype html>
 <html lang="zh-CN">
@@ -137,15 +158,30 @@ def cmd_contact_sheet(project_dir: Path) -> Path:
   header {{ max-width:1180px; margin:0 auto 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }}
   h1 {{ margin:0; font-size:22px; }}
   .toggle {{ display:inline-flex; align-items:center; gap:8px; padding:7px 14px; border-radius:999px; border:1px solid var(--border); background:var(--card); cursor:pointer; font-size:13px; }}
-  .grid {{ max-width:1180px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:20px; }}
-  .card {{ background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; box-shadow:0 8px 24px rgba(40,32,20,.05); }}
+  .tools {{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }}
+  .toggle[aria-pressed=true] {{ background:var(--ink); color:var(--card); }}
+  .comparison {{ max-width:1180px; margin:0 auto 20px; padding:16px; border-radius:16px; background:var(--card); border:1px solid var(--border); font-size:14px; }}
+  summary {{ font-weight:600; cursor:pointer; }}
+  .comparison .tools {{ margin-top:16px; gap:16px; }}
+  label {{ display:flex; align-items:center; gap:8px; min-width:0; white-space:nowrap; }}
+  select {{ min-width:0; max-width:18em; padding:6px; color:inherit; background:var(--bg); border:1px solid var(--border); border-radius:6px; }}
+  input {{ accent-color:var(--amber); }}
+  #alignment {{ color:var(--muted); line-height:1.6; }}
+  #pair:not([hidden]), body.quarter .stage:has(img) {{ display:grid; place-items:safe center; grid-template-columns:max-content; justify-content:safe center; aspect-ratio:auto; overflow:auto; max-height:65vh; min-height:120px; }}
+  #pair[hidden] {{ display:none; }}
+  #pair img, body.quarter .stage img {{ grid-area:1 / 1; max-width:none; max-height:none; }}
+  body.quarter .stage img {{ width:var(--quarter-width); }}
+  body.gray .stage img {{ filter:grayscale(1); }}
+  .grid {{ max-width:1180px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr)); gap:20px; }}
+  body.quarter .grid {{ grid-template-columns:repeat(auto-fill,minmax(min(var(--card-width,320px),100%),1fr)); }}
+  .card {{ min-width:0; overflow-wrap:anywhere; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; box-shadow:0 8px 24px rgba(40,32,20,.05); }}
   .head {{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }}
   .badge {{ background:var(--ink); color:#fff; font-size:11px; padding:2px 8px; border-radius:999px; }}
-  .meta {{ margin-left:auto; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }}
+  .meta {{ flex-basis:100%; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }}
   .stage {{ aspect-ratio:16/10; border-radius:12px; overflow:hidden; border:1px solid var(--border); background:#f2ede2; display:flex; align-items:center; justify-content:center; }}
-  body.checker .stage {{ background-image:linear-gradient(45deg,#d8d3c8 25%,transparent 25%),linear-gradient(-45deg,#d8d3c8 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d8d3c8 75%),linear-gradient(-45deg,transparent 75%,#d8d3c8 75%); background-size:20px 20px; background-position:0 0,0 10px,10px -10px,-10px 0; background-color:#faf8f3; }}
+  body.checker .stage:has(img) {{ background-image:linear-gradient(45deg,#d8d3c8 25%,transparent 25%),linear-gradient(-45deg,#d8d3c8 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d8d3c8 75%),linear-gradient(-45deg,transparent 75%,#d8d3c8 75%); background-size:20px 20px; background-position:0 0,0 10px,10px -10px,-10px 0; background-color:#faf8f3; }}
   .stage img {{ max-width:100%; max-height:100%; object-fit:contain; display:block; }}
-  .empty {{ color:var(--muted); font-size:13px; text-align:center; display:flex; flex-direction:column; gap:6px; padding:16px; }}
+  .empty {{ max-width:100%; color:var(--muted); font-size:13px; text-align:center; display:flex; flex-direction:column; gap:6px; padding:16px; }}
   .prompt-row {{ margin-top:12px; display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }}
   .prompt {{ margin:0; font-size:12.5px; color:var(--muted); line-height:1.55; flex:1; }}
   .copy-btn {{ flex-shrink:0; padding:4px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--ink); font-size:11.5px; cursor:pointer; }}
@@ -155,10 +191,67 @@ def cmd_contact_sheet(project_dir: Path) -> Path:
 <body>
   <header>
     <h1>{project} · 审图联系表</h1>
-    <button class="toggle" type="button" onclick="document.body.classList.toggle('checker')">切换透明通道棋盘格</button>
+    <div class="tools">
+      <button class="toggle" type="button" aria-pressed="false" data-mode="quarter">原图 25%</button>
+      <button class="toggle" type="button" aria-pressed="false" data-mode="gray">灰度</button>
+      <button class="toggle" type="button" aria-pressed="false" data-mode="checker">透明棋盘格</button>
+    </div>
   </header>
+  {comparison}
   <main class="grid">{''.join(cards) or '<p>brief.json 中暂无资产条目。</p>'}</main>
   <script>
+    for (const button of document.querySelectorAll('[data-mode]')) {{
+      button.onclick = () => button.setAttribute('aria-pressed', document.body.classList.toggle(button.dataset.mode));
+    }}
+    const images = document.querySelectorAll('.card img');
+    const panel = document.querySelector('.comparison');
+    function compare() {{
+      const base = images[document.querySelector('#base').value];
+      const overlay = images[document.querySelector('#overlay').value];
+      const pair = document.querySelector('#pair');
+      const opacity = document.querySelector('#opacity');
+      const status = document.querySelector('#alignment');
+      pair.replaceChildren();
+      pair.hidden = opacity.disabled = true;
+      if (base === overlay) {{
+        status.textContent = '请选择两张不同的图片。';
+      }} else if (!base.complete || !overlay.complete) {{
+        status.textContent = '正在加载图片…';
+      }} else if (!base.naturalWidth || !overlay.naturalWidth) {{
+        status.textContent = '图片加载失败，请检查源文件。';
+      }} else if (base.naturalWidth !== overlay.naturalWidth || base.naturalHeight !== overlay.naturalHeight) {{
+        status.textContent = '尺寸不一致，无法原位叠合。请核对画布与裁切。';
+      }} else {{
+        status.textContent = '两图尺寸相同。拖动滑块检查轮廓、遮挡和灯光边界，确认是否错位。';
+        pair.append(base.cloneNode(), overlay.cloneNode());
+        pair.hidden = opacity.disabled = false;
+        pair.lastElementChild.style.opacity = opacity.value / 100;
+      }}
+    }}
+    if (panel) {{
+      document.querySelector('#overlay').selectedIndex = 1;
+      panel.ontoggle = () => {{ if (panel.open) compare(); }};
+      for (const select of panel.querySelectorAll('select')) select.onchange = compare;
+      document.querySelector('#opacity').oninput = event => {{
+        document.querySelector('#pair').lastElementChild.style.opacity = event.target.value / 100;
+      }};
+    }}
+    let cardWidth = 320;
+    for (const img of images) {{
+      function ready() {{
+        img.closest('.card').querySelector('.dimensions').textContent =
+          img.naturalWidth ? img.naturalWidth + '×' + img.naturalHeight : '加载失败';
+        const width = img.naturalWidth / 4;
+        img.style.setProperty('--quarter-width', width + 'px');
+        // Include card padding and both card and stage borders.
+        cardWidth = Math.max(cardWidth, width + 36);
+        document.querySelector('.grid').style.setProperty('--card-width', cardWidth + 'px');
+        if (panel?.open) compare();
+      }}
+      if (img.complete) ready();
+      else img.onload = img.onerror = ready;
+    }}
+
     function copyPrompt(btn) {{
       const text = btn.dataset.prompt || "";
       if (!text) return;
@@ -284,7 +377,7 @@ def main() -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("inspect", help="只读输出项目内所有图片尺寸与透明通道 JSON")
-    sub.add_parser("contact-sheet", help="生成带棋盘格透明通道检视的 contact_sheet.html")
+    sub.add_parser("contact-sheet", help="生成支持 25%% 缩略、灰度、棋盘格和贴图叠合的 contact_sheet.html")
 
     p_webp = sub.add_parser("webp", help="批量将 assets/raw/* 转为 WebP 输出到 assets/exports/")
     p_webp.add_argument("--max-width", type=int, default=1600, help="最大宽度像素（0 为不缩放，默认 1600）")
