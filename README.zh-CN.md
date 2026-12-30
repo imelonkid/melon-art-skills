@@ -85,6 +85,7 @@
 | [`ai-relight-studio`](skills/ai-relight-studio/SKILL.md) | 2.5D 实时重打光工作流（单图几何通道提取 + WebGL 动态阴影交互） | 柔和漫射 Albedo → 1:1 对齐 Depth / Normal 提示词编排、64-step 屏幕空间光线步进 + IGN 抗锯齿抖动、X/Y 法线翻转、1:1 拉帘比对与 `--inline` 离线单 HTML 打包 | ✅ 已可用 |
 | [`ai-live2d-studio`](skills/ai-live2d-studio/SKILL.md) | Live2D 角色拆件与分组 PSD 流水线（支持导入 Cubism 绑骨） | Stage 0 白模/11 色语义分割先验、`standard`（15 层）/ `pro`（31 层）Prompt 模板、四角落自适应 `#00FF00` 绿幕抠图与 De-spill、肤色锚定、分组 PSD 导出与 IoU/MAE 三联 QA 审计 | ✅ 已可用 |
 | [`ai-painted-studio`](skills/ai-painted-studio/SKILL.md) | 纯代码 WebGL2 3D 立体笔触画作工作流（零外部素材、单手势揭晓交互 + 循环成片） | 内置增强版 Painted World WebGL2 引擎（`PW.Film` + `PW.renderSound` + `dispose()`/`pause()`/`resume()`）、60fps 无缝循环 1080×1080 MP4 与程序化自然音景渲染、`--still`/`sheet`/`--seam`/`check`/`test-pages` 视觉 QA 闭环、单文件离线 HTML 打包、16:9 封面导出与 `exhibit-publish` 展馆移交 | ✅ 已可用 |
+| [`ai-diorama-studio`](skills/ai-diorama-studio/SKILL.md) | Web 3D 微缩场景创作与视觉验收 | 两个原创 Three.js 场景、可复用造型工具、旋转与昼夜切换、灰模和灯光遮罩检查、多视角截图与灰度联系表 | ✅ 已可用 |
 | [`exhibit-init`](skills/exhibit-init/SKILL.md) | AI 互动展品工程初始化与脚手架（默认推荐 `iframe` 或 `native` 模式） | `exhibit_init.py` 一键生成原生 `zh`/`en` 双语（`INIT.locale` + `SET_LOCALE`）、双舞台（`featured`/`detail`）暗色毛玻璃工具条契约、可注入 `assetBaseUrl` 与不可变版本路径、`iframe` 版本化 `_shared/vendor` `importmap` + `export-shared-vendor.mjs` 共享依赖导出、显式 `dispose()` 清理、可直通体检的 `exhibit.json` + `manifest.json`，并自动生成 Painted World 风格 HTML 设计提案（`docs/works/<id>.html`）幂等注册至 `docs/index.html` | ✅ 已可用 |
 | [`exhibit-publish`](skills/exhibit-publish/SKILL.md) | 通用 AI 展品组件化封装与展馆全链路免发版上架工作流（3D / 2.5D / Live2D / 多媒体作品） | `exhibit_audit.py` 组件契约体检（`assetBaseUrl`、`manifest.json`、`exhibit.json` 与 `i18n.en`、`SET_LOCALE`/`locale`、`iframe` 共享依赖 `importmap`、`dispose()` 清理与零敏感扫描）、`scaffold-manifest`、`stage-bundle`，以及脱离特定 Agent 的 `publish_exhibit.py` 一键上架脚本（构建 → 体检 → 不可变版本冲突阻断 → `_shared/vendor` 增量上传与清单并集合并 → 对象存储 CORS 核验 → Streamable HTTP Admin MCP 写草稿与预检，最终发布留人工确认） | ✅ 已可用 |
 
@@ -131,6 +132,7 @@ git clone https://github.com/imelonkid/melon-art-skills.git ~/Workspace/melon-ar
 
 - **基础运行环境**：`python3`（各 Python 技能的项目初始化、Prompt 编译、审片/审图/重打光 HTML 构建、展品契约体检/打包与状态查询均为纯标准库，零额外 pip 依赖）；`ai-video-studio` 的本地渲染与视频预处理需 `ffmpeg` / `ffprobe`。
 - **WebGL2 笔触世界运行环境（可选）**：`ai-painted-studio` 单文件离线 HTML 打包（`build.mjs`）需 `node`（Node 20+）；无头静帧/成片渲染与交互回归测试（`render.mjs`、`sheet.mjs`、`check.mjs`、`test-pages.mjs`）另需 `puppeteer-core`（在 `skills/ai-painted-studio/scripts/` 执行 `npm install`）、Chrome/Chromium 与 `ffmpeg` / `ffprobe`。
+- **微缩场景运行环境（可选）**需要 Node 20+、npm、Python 3 和 WebGL2。在 `skills/ai-diorama-studio/` 运行 `npm ci`，截图与审图另需 `npx playwright install chromium`。
 - **图像处理与 PSD 导出（按需安装）**：`pip install pillow numpy psd-tools watchdog` — `ai-live2d-studio` 的绿幕抠图、合成与 QA 审计需 `pillow` + `numpy`（分组 `.psd` 导出需 `psd-tools`，实时目录监听需 `watchdog`）；`ai-image-studio` 的 `favicon` 打包与 `webp` 导出支持 `pillow`（`webp` 亦可自动回退至本机 `cwebp` 或 `ffmpeg`）。
 - **云端自动化生产（可选）**：仅在启用 `ai-video-studio` 通道 B（Tier 2）时需要 `gemini-api` CLI 与对应 API Key；凭据须由本机环境变量或系统 Keychain 管理，严禁写入任何项目文件或仓库。
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI 微缩场景工作坊"
+  short_description: "制作和审查 Web 3D 箱庭、建筑与地形，比较多角度和昼夜渲染"
+  default_prompt: "使用 $ai-diorama-studio 制作一个可交互的微缩场景，先验证代表局部，再审查全景。"
