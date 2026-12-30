@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pocket landscapes</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #283d42;
+      background: radial-gradient(ellipse at 53% 44%, #fff9e9, #e1dfce);
+      font: 14px system-ui;
+    }
+    body[data-light='night'] {
+      background: radial-gradient(ellipse at 52% 46%, #37475f, #161d33);
+      color: #ffecd2;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas:active {
+      cursor: grabbing;
+    }
+    header,
+    nav {
+      position: absolute;
+      left: 4vw;
+    }
+    header {
+      top: 5vh;
+      pointer-events: none;
+    }
+    small {
+      letter-spacing: 0.24em;
+      font-weight: 650;
+      font-size: 10px;
+    }
+    h1 {
+      font:
+        normal clamp(24px, 3vw, 50px) Georgia,
+        serif;
+      margin: 8px 0;
+    }
+    nav {
+      bottom: 4vh;
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      cursor: pointer;
+      padding: 8px 13px;
+      border-radius: 24px;
+      border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    }
+    button:hover,
+    button[aria-pressed='true'] {
+      background: #345358;
+      color: white;
+    }
+    @media (max-width: 600px) {
+      nav {
+        justify-content: center;
+        right: 4vw;
+      }
+      button,
+      select {
+        font-size: 12px;
+      }
+    }
+    @media (max-height: 520px) {
+      header {
+        top: 3vh;
+      }
+      h1 {
+        font-size: 19px;
+      }
+      nav {
+        bottom: 2vh;
+      }
+      button,
+      select {
+        font-size: 11px;
+        padding: 5px 7px;
+      }
+    }
+  </style>
+  <canvas aria-label="Drag to orbit the miniature"></canvas>
+  <header>
+    <small>POCKET LANDSCAPES　 /　 <span></span></small>
+    <h1></h1>
+  </header>
+  <nav aria-label="Scene controls">
+    <button data-scene="cape">Cape</button><button data-scene="mesa">Mesa</button>
+    <button id="time">Night</button><button id="orbit">Rotate 90°</button
+    ><button id="reset">Reset</button>
+    <select aria-label="Inspect rendering">
+      <option value="beauty">Full color</option>
+      <option value="clay">Clay</option>
+      <option value="unshadowed">No shadows</option>
+      <option value="emission">Lamp mask</option>
+    </select>
+  </nav>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../node_modules/three/build/three.module.js",
+        "three/addons/": "../../node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="viewer.js"></script>
+</html>
