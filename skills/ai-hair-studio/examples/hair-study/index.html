@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hair studies · Melon Art Skills</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #faf3e4;
+      color: #36251c;
+      font:
+        16px Georgia,
+        serif;
+    }
+    main {
+      max-width: 1020px;
+      margin: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      min-height: 100svh;
+    }
+    header,
+    footer,
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    header {
+      border-bottom: 1px solid #bea580;
+      padding-bottom: 14px;
+    }
+    h1 {
+      font-size: clamp(24px, 4vw, 38px);
+      font-weight: 400;
+      margin: 0;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #beab8d;
+      background: transparent;
+      min-height: 40px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: #843a29;
+    }
+    button[aria-pressed='true'] {
+      color: white;
+      background: #843a29;
+      border-color: #843a29;
+    }
+    section {
+      flex: 1;
+      position: relative;
+      min-height: 330px;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      cursor: grab;
+      touch-action: none;
+    }
+    canvas:active {
+      cursor: grabbing;
+    }
+    footer {
+      border-top: 1px solid #bea580;
+      padding-top: 12px;
+    }
+    p {
+      font: 14px system-ui;
+      text-align: center;
+      color: #76563c;
+      margin: 6px 0 14px;
+    }
+    @media (max-width: 650px) {
+      nav {
+        gap: 4px;
+      }
+      button {
+        font-size: 15px;
+        padding: 4px 8px;
+      }
+      header,
+      footer {
+        justify-content: center;
+      }
+      h1 {
+        text-align: center;
+        width: 100%;
+      }
+      main {
+        padding: 12px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>Hair studies</h1>
+      <nav aria-label="Style">
+        <button data-style="high">Folded crown</button><button data-style="tied">Topknot</button
+        ><button data-style="wrapped">Wrapped bun</button>
+      </nav>
+    </header>
+    <section><canvas data-hair-review aria-label="Drag to rotate the head"></canvas></section>
+    <p>Drag to turn · Scroll to zoom · <output></output></p>
+    <footer>
+      <nav aria-label="Angle">
+        <button data-yaw="0">Front</button><button data-yaw="-90">Left</button
+        ><button data-yaw="90">Right</button><button data-yaw="180">Back</button>
+      </nav>
+      <nav aria-label="Inspect">
+        <button id="block">Blockout</button><button id="clay">Clay</button
+        ><button id="reset">Reset view</button>
+      </nav>
+    </footer>
+  </main>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../node_modules/three/build/three.module.js",
+        "three/addons/": "../../node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="viewer.mjs"></script>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "ai-hair-studio",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "python3 -m http.server 8081 --bind 127.0.0.1",
+    "review": "node scripts/hair-review.mjs",
+    "test:browser": "node --test scripts/review.browser.mjs",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "playwright": "1.59.1"
+  }
+}
