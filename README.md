@@ -2,9 +2,9 @@
 
 # Melon Art Skills
 
-Spin a tiny island in your browser. Follow the wooden steps from the dock to the lighthouse, then switch to night and watch the cottage windows glow. Eight agent skills help you create images, films and interactive exhibits.
+Spin a tiny island in your browser. Follow the wooden steps from the dock to the lighthouse, then switch to night and watch the cottage windows glow. Nine agent skills help you create images, films and interactive exhibits.
 
-**[Download the kit](https://github.com/imelonkid/melon-art-skills/archive/refs/heads/main.zip)**　/　[Watch 10 seconds](assets/showcase/pocket-landscapes.mp4)　/　[Explore the eight skills](#available-skills)　/　[Install](#installation)
+**[Download the kit](https://github.com/imelonkid/melon-art-skills/archive/refs/heads/main.zip)**　/　[Watch 10 seconds](assets/showcase/pocket-landscapes.mp4)　/　[Explore the nine skills](#available-skills)　/　[Install](#installation)
 
 ![The Lantern Cape in daylight, with a striped lighthouse, a cottage and a sailboat beside the dock](assets/showcase/lantern-cape.jpg)
 
@@ -34,13 +34,18 @@ Open [Pocket Landscapes](http://127.0.0.1:8080/examples/miniature-scene/). Drag 
 | **[Move a light through a study](skills/ai-relight-studio/SKILL.md)** | **[Check a Live2D character’s layers](skills/ai-live2d-studio/SKILL.md)** |
 | ![Study illustration for interactive relighting](assets/showcase/relight-study.webp) | ![Original, recomposed portrait and difference map](assets/showcase/live2d-qa.webp) |
 
+**[Compare three hairstyles on the same head](skills/ai-hair-studio/SKILL.md)**
+
+![Folded crown, topknot and wrapped bun from two angles](skills/ai-hair-studio/guides/studies.jpg)
+
 ## Available skills
 
-Use any of the six studios on its own. The two exhibit skills help you set up a project and prepare a gallery draft.
+Use any of the seven studios on its own. The two exhibit skills help you set up a project and prepare a gallery draft.
 
 | Skill | What you can make or check |
 | --- | --- |
 | [`ai-diorama-studio`](skills/ai-diorama-studio/SKILL.md) | Model a miniature in Three.js, inspect it in clay and compare day and night views. |
+| [`ai-hair-studio`](skills/ai-hair-studio/SKILL.md) | Model a hairline, follow locks to a knot and compare matched views in color and clay. |
 | [`ai-painted-studio`](skills/ai-painted-studio/SKILL.md) | Build a painting from 3D brushstrokes, reveal it with a gesture and export a looping film. |
 | [`ai-relight-studio`](skills/ai-relight-studio/SKILL.md) | Relight an illustration with depth and normal maps. Add an optional emission map for lights after dark. |
 | [`ai-image-studio`](skills/ai-image-studio/SKILL.md) | Make a character sheet or icon set. Check silhouettes at 25% scale and values in grayscale. |
@@ -140,6 +145,7 @@ For either path, review takes with `build_preview.py`, redo individual shots and
 - **Core Runtime**: `python3` (project initialization, prompt compilation, review/contact-sheet/relight HTML builders, exhibit contract auditing/bundling, and status queries across the Python-based skills use the Python standard library with zero pip dependencies); `ai-video-studio` local rendering and video preprocessing require `ffmpeg` / `ffprobe`.
 - **WebGL2 Painted Worlds Runtime (Optional)**: `ai-painted-studio` offline HTML bundling (`build.mjs`) requires `node` (Node 20+); headless frame/film rendering and interactive regression tests (`render.mjs`, `sheet.mjs`, `check.mjs`, `test-pages.mjs`) additionally require `puppeteer-core` (`npm install` in `skills/ai-painted-studio/scripts/`), Chrome/Chromium, and `ffmpeg` / `ffprobe`.
 - **Miniature scenes (optional)** require Node 20+, npm, Python 3 and WebGL2. Run `npm ci` in `skills/ai-diorama-studio/`. For capture and review, also run `npx playwright install chromium`.
+- **3D hair studies (optional)** use the same runtime. In `skills/ai-hair-studio/`, run `npm ci` and `npm start`, then open [Hair studies](http://127.0.0.1:8081/examples/hair-study/). For matched captures, run `npx playwright install chromium`.
 - **Image Processing & PSD Export (Optional)**: `pip install pillow numpy psd-tools watchdog` — `ai-live2d-studio` chroma keying, compositing, and QA auditing use `pillow` + `numpy` (grouped `.psd` export uses `psd-tools`, live folder watching uses `watchdog`); `ai-image-studio` `favicon` bundling and `webp` export support `pillow` (`webp` also falls back automatically to local `cwebp` or `ffmpeg`).
 - **Cloud Automated Production (Optional)**: Required only when using `ai-video-studio` Channel B (Tier 2), via the `gemini-api` CLI and your API key. Keep credentials strictly in local environment variables or your OS keychain — never write keys into project files or repositories.
 
