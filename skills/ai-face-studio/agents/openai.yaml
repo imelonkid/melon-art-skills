@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI 三维人脸造型工作坊"
+  short_description: "独立塑造三维人脸，按项目画风对照多角度灰模、年龄感与辨识度"
+  default_prompt: "使用 $ai-face-studio 审查这两位同龄角色的正面、斜前和侧面，说明哪些结构区分了两人、哪些细节影响年龄感，以及怎样在保留身份的前提下复查。"

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>面部造型册 · Face Studies</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./study.css" />
+  <main>
+    <header>
+      <h1><i>面</i><span data-en="Face studies">面部造型册</span></h1>
+      <nav aria-label="Portrait">
+        <button data-id="man" data-en="Man">成年男性</button>
+        <button data-id="woman" data-en="Woman">成年女性</button>
+        <button data-id="child" data-en="Child">儿童</button>
+        <button data-id="elder" data-en="Elder">长者</button>
+      </nav>
+      <button id="lang">EN</button>
+    </header>
+    <div class="plate">
+      <section>
+        <canvas
+          aria-label="Drag to turn the face. Use the arrow keys to rotate."
+          tabindex="0"
+        ></canvas>
+        <output></output>
+        <em
+          ><span data-en="Drag to turn">拖动转身</span
+          ><span data-en=" · Scroll to zoom">　滚轮缩放</span></em
+        >
+      </section>
+      <aside>
+        <small
+          ><span data-en="Study for review">待修习作</span> · <span id="folio"></span
+        ></small>
+        <nav class="variants" aria-label="Faces">
+          <button data-variant="1"></button>
+          <button data-variant="2"></button>
+          <button data-variant="3"></button>
+        </nav>
+        <h2></h2>
+        <p></p>
+        <div class="controls">
+          <div class="row">
+            <button data-mode="colour" data-en="Color">设色</button>
+            <button data-mode="clay" data-en="Clay">灰模</button
+            ><button data-mode="silhouette" data-en="Silhouette">剪影</button>
+          </div>
+          <label
+            ><input type="checkbox" id="hair" checked /><span data-en="Show hair"
+              >显示头发</span
+            ></label
+          >
+          <label class="range"
+            ><span data-en="Neutral">静容</span
+            ><input
+              id="smile"
+              type="range"
+              aria-label="Smile"
+              min="0"
+              max="100"
+              value="18"
+              step="1"
+            /><span data-en="Smile">微笑</span></label
+          >
+        </div>
+      </aside>
+    </div>
+    <footer>
+      <nav aria-label="View">
+        <button data-yaw="0" data-en="Front">正面</button>
+        <button data-yaw="-40" data-en="¾">斜前</button>
+        <button data-yaw="-90" data-en="Left">左侧</button>
+        <button data-yaw="90" data-en="Right">右侧</button>
+        <button data-yaw="180" data-en="Back">背面</button>
+        <button id="under" data-en="Below">仰视</button>
+      </nav>
+      <nav aria-label="Zoom">
+        <button id="out" aria-label="Zoom out">−</button
+        ><button id="in" aria-label="Zoom in">＋</button
+        ><button id="reset" data-en="Reset">复位</button>
+      </nav>
+    </footer>
+  </main>
+  <script type="importmap">
+    { "imports": { "three": "../../node_modules/three/build/three.module.js" } }
+  </script>
+  <script type="module" src="./viewer.mjs"></script>
+</html>
