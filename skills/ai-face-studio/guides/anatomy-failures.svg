@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 516" width="880" height="516" role="img" aria-labelledby="title">
+  <title id="title">头颈轮廓示意。左侧橙色提示待查部位，右侧为一种推演</title>
+  <defs>
+    <path id="face" d="M93 13 Q143 15 149 64 L153 79 149 88 Q152 98 163 109 Q166 114 151 116 L152 124 148 128 151 133 147 138 Q148 150 143 154 Q137 160 117 162 Q109 168 115 204"/>
+    <path id="ear" d="M91 101 C89 78 65 87 74 108 Q83 128 88 114" fill="none" stroke="#ebe4d6" stroke-width="3"/>
+    <path id="temples" d="M39 109 Q34 84 35 68 C37 -4 144 -6 145 67 Q146 91 141 109"/>
+    <style>
+      text{font: 16px sans-serif;fill:#443d31}
+      .shape{fill:#3c4645}
+      .mark{fill:none;stroke:#c0542e;stroke-width:5;stroke-linecap:round}
+    </style>
+  </defs>
+  <rect width="880" height="516" rx="12" fill="#f5f0e6"/>
+  <path d="M440 18V498 M20 258H860" stroke="#d2cabb"/>
+  <text x="24" y="32">①　上窄下重</text>
+  <text x="464" y="32">②　颏底消失</text>
+  <text x="24" y="290">③　头颈脱节</text>
+  <text x="464" y="290">④　枕部突起</text>
+  <g class="shape" transform="translate(23 39)">
+    <path d="M49 204 L52 164 Q15 142 32 101 L47 46 C60 4 120 4 133 46 L148 101 Q165 142 128 164 L131 204Z"/>
+    <path class="mark" d="M47 46 L32 101 Q18 137 43 158"/>
+    <g transform="translate(201)">
+      <use href="#temples"/>
+      <path d="M39 109 Q35 96 36 75 L144 75 141 109 Q138 141 125 155 L129 204 51 204 55 155 Q42 141 39 109"/>
+    </g>
+  </g>
+  <g class="shape" transform="translate(463 39)">
+    <use href="#temples"/>
+    <path d="M39 109 L37 75 H143 L141 109 L121 140 126 204 H54 L59 140Z"/>
+    <path class="mark" d="M39 109 Q47 133 90 175 Q133 133 141 109"/>
+    <g transform="translate(201)">
+      <use href="#temples"/>
+      <path d="M39 109 L37 75 H143 L141 109 Q137 129 123 142 L127 204 H53 L57 142 Q43 129 39 109"/>
+      <path d="M57 142 Q75 159 82 160 Q90 162 98 160 Q105 159 123 142" fill="none" stroke="#ebe4d6" stroke-width="3"/>
+    </g>
+  </g>
+  <g class="shape" transform="translate(23 294)">
+    <use href="#face"/>
+    <path d="M93 13 C14 14 8 119 49 141 L50 204 115 204 117 162 140 116 136 46Z"/>
+    <use href="#ear"/>
+    <path class="mark" d="M50 198 L49 141 118 162"/>
+    <g transform="translate(201)">
+      <use href="#face"/>
+      <path d="M93 13 C49 10 12 51 29 101 C41 139 65 142 44 204 L115 204 117 162 141 116 135 43Z"/>
+      <use href="#ear"/>
+      <path d="M72 121 Q81 163 104 195" stroke="#ebe4d6" stroke-width="2" fill="none"/>
+    </g>
+  </g>
+  <g class="shape" transform="translate(463 294)">
+    <use href="#face"/>
+    <path d="M93 13 Q36 12 35 61 C34 99 0 111 43 137 Q60 146 45 204 H115 L117 162 140 116 136 46Z"/>
+    <path class="mark" d="M35 61 C34 99 0 111 43 137 Q54 143 51 161"/>
+    <use href="#ear"/>
+    <g transform="translate(201)">
+      <use href="#face"/>
+      <path d="M93 13 C38 12 8 59 32 111 Q58 149 45 204 H115 L117 162 140 116 136 46Z"/>
+      <use href="#ear"/>
+    </g>
+  </g>
+</svg>
