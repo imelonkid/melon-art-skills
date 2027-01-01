@@ -9,16 +9,17 @@ const scene = new T.Scene()
 scene.background = new T.Color('#faf3e4')
 const camera = new T.OrthographicCamera(-2, 2, 2, -2, 0.1, 25)
 camera.position.z = 6
-const sun = new T.DirectionalLight(0xffedd8, 2)
+const sun = new T.DirectionalLight(0xfff0e1, 1.52)
 sun.position.set(-3, 5, 4)
-scene.add(sun, new T.HemisphereLight(0xfffaff, 0xe8c9b2, 1.86))
+scene.add(sun, new T.HemisphereLight(0xfffaff, 0xf0d5c2, 2.18))
 const clay = new T.MeshLambertMaterial({ color: 0xb2a596, side: T.DoubleSide })
 const query = new URLSearchParams(location.search)
 let style = query.get('style') || 'high',
   block = query.get('block') === '1'
 if (!Object.hasOwn(styles, style)) throw new Error('Unknown style')
 let model
-const start = { yaw: -32, pitch: 0, zoom: 1, clay: false }
+const face = query.get('focus') === 'face'
+const start = { yaw: face ? 0 : -32, pitch: 0, zoom: face ? 2.1 : 1, face, clay: false }
 const view = { ...start }
 function draw() {
   const w = canvas.clientWidth,
@@ -29,7 +30,7 @@ function draw() {
   camera.bottom = -half
   camera.left = (-half * w) / h
   camera.right = -camera.left
-  camera.position.y = 0.16 + 0.22 * (view.zoom - 1)
+  camera.position.y = view.face ? -0.19 : 0.16 + 0.22 * (view.zoom - 1)
   camera.updateProjectionMatrix()
   model.rotation.set((view.pitch * Math.PI) / 180, (view.yaw * Math.PI) / 180, 0, 'XYZ')
   scene.overrideMaterial = view.clay ? clay : null
@@ -38,6 +39,7 @@ function draw() {
   for (const b of document.querySelectorAll('[data-style]'))
     b.setAttribute('aria-pressed', b.dataset.style === style)
   document.querySelector('#block').setAttribute('aria-pressed', block)
+  document.querySelector('#face').setAttribute('aria-pressed', view.face)
   document.querySelector('#clay').setAttribute('aria-pressed', view.clay)
 }
 function replace() {
@@ -65,6 +67,11 @@ for (const b of document.querySelectorAll('[data-yaw]'))
     view.pitch = 0
     draw()
   }
+document.querySelector('#face').onclick = () => {
+  view.face = !view.face
+  view.zoom = view.face ? 2.1 : 1
+  draw()
+}
 document.querySelector('#block').onclick = () => {
   block = !block
   replace()
@@ -86,7 +93,11 @@ canvas.onpointermove = (e) => {
 }
 canvas.onwheel = (e) => {
   e.preventDefault()
-  view.zoom = T.MathUtils.clamp(view.zoom * Math.exp(-0.001 * e.deltaY), 0.72, 2.1)
+  view.zoom = T.MathUtils.clamp(
+    view.zoom * Math.exp(-0.001 * e.deltaY),
+    0.72,
+    view.face ? 3.4 : 2.1,
+  )
   draw()
 }
 replace()
