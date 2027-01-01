@@ -1,0 +1,10 @@
+[
+  {"id":"front","yaw":0,"pitch":0,"zoom":2.5,"clay":false},
+  {"id":"front-clay","yaw":0,"pitch":0,"zoom":2.5,"clay":true},
+  {"id":"left","yaw":-38,"pitch":0,"zoom":2.35,"clay":false},
+  {"id":"right","yaw":38,"pitch":0,"zoom":2.35,"clay":false},
+  {"id":"profile","yaw":86,"pitch":0,"zoom":2.15,"clay":false},
+  {"id":"profile-clay","yaw":86,"pitch":0,"zoom":2.15,"clay":true},
+  {"id":"low","yaw":-12,"pitch":-14,"zoom":2.25,"clay":false},
+  {"id":"full","yaw":-20,"pitch":0,"zoom":0.95,"clay":false}
+]

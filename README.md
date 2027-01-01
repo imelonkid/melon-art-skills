@@ -40,7 +40,7 @@ Open [Pocket Landscapes](http://127.0.0.1:8080/examples/miniature-scene/). Drag 
 
 [Compare six angles](skills/ai-face-studio/guides/pair-portraits.jpg) and [see how the ear folds back](skills/ai-face-studio/guides/ear-fold.jpg). Use [matched views of your own models](skills/ai-face-studio/guides/visual-review.md#同机位审图工具) to check which features survive a revision.
 
-**[Compare three hairstyles on the same head](skills/ai-hair-studio/SKILL.md)**
+**[Compare three hairstyles from matching angles](skills/ai-hair-studio/SKILL.md)**
 
 ![Folded crown, topknot and wrapped bun from two angles](skills/ai-hair-studio/guides/studies.jpg)
 
@@ -52,7 +52,7 @@ Use any of the eight studios on its own. The two exhibit skills help you set up 
 | --- | --- |
 | [`ai-diorama-studio`](skills/ai-diorama-studio/SKILL.md) | Model a miniature in Three.js, inspect it in clay and compare day and night views. |
 | [`ai-face-studio`](skills/ai-face-studio/SKILL.md) | Sculpt distinct faces for your scene, refine a character’s features and compare two heads in clay and silhouette. |
-| [`ai-hair-studio`](skills/ai-hair-studio/SKILL.md) | Model a hairline, follow locks to a knot and compare matched views in color and clay. |
+| [`ai-hair-studio`](skills/ai-hair-studio/SKILL.md) | Shape hairlines, knots, eyebrows and facial hair. Compare the same pose in color and clay. |
 | [`ai-painted-studio`](skills/ai-painted-studio/SKILL.md) | Build a painting from 3D brushstrokes, reveal it with a gesture and export a looping film. |
 | [`ai-relight-studio`](skills/ai-relight-studio/SKILL.md) | Relight an illustration with depth and normal maps. Add an optional emission map for lights after dark. |
 | [`ai-image-studio`](skills/ai-image-studio/SKILL.md) | Make a character sheet or icon set. Check silhouettes at 25% scale and values in grayscale. |
@@ -153,7 +153,7 @@ For either path, review takes with `build_preview.py`, redo individual shots and
 - **WebGL2 Painted Worlds Runtime (Optional)**: `ai-painted-studio` offline HTML bundling (`build.mjs`) requires `node` (Node 20+); headless frame/film rendering and interactive regression tests (`render.mjs`, `sheet.mjs`, `check.mjs`, `test-pages.mjs`) additionally require `puppeteer-core` (`npm install` in `skills/ai-painted-studio/scripts/`), Chrome/Chromium, and `ffmpeg` / `ffprobe`.
 - **Miniature scenes (optional)** require Node 20+, npm, Python 3 and WebGL2. Run `npm ci` in `skills/ai-diorama-studio/`. For capture and review, also run `npx playwright install chromium`.
 - **3D face studies (optional)** use Node 20+, npm and WebGL2. In `skills/ai-face-studio/`, run `npm ci` and `npx playwright install chromium`. Compare two aligned static GLBs with `npm run pair -- --left A.glb --right B.glb --out review-01`. For the separate [diagnostic exercises](http://127.0.0.1:8082/examples/face-study/?lang=en), run `npm start` with Python 3 available.
-- **3D hair studies (optional)** use the same runtime. In `skills/ai-hair-studio/`, run `npm ci` and `npm start`, then open [Hair studies](http://127.0.0.1:8081/examples/hair-study/). For matched captures, run `npx playwright install chromium`.
+- **3D hair studies (optional)** use the same runtime. In `skills/ai-hair-studio/`, run `npm ci` and `npm start`, then open [Hair studies](http://127.0.0.1:8081/examples/hair-study/). Select **Topknot** and **Face** to inspect the brows and moustache. For matched captures, run `npx playwright install chromium`.
 - **Image Processing & PSD Export (Optional)**: `pip install pillow numpy psd-tools watchdog` — `ai-live2d-studio` chroma keying, compositing, and QA auditing use `pillow` + `numpy` (grouped `.psd` export uses `psd-tools`, live folder watching uses `watchdog`); `ai-image-studio` `favicon` bundling and `webp` export support `pillow` (`webp` also falls back automatically to local `cwebp` or `ffmpeg`).
 - **Cloud Automated Production (Optional)**: Required only when using `ai-video-studio` Channel B (Tier 2), via the `gemini-api` CLI and your API key. Keep credentials strictly in local environment variables or your OS keychain — never write keys into project files or repositories.
 

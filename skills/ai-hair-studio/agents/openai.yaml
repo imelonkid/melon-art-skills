@@ -1,4 +1,4 @@
 interface:
-  display_name: "AI 三维发型工作坊"
-  short_description: "设计与精修三维人物发型，检查发际、鬓角、发髻和巾帽遮挡"
-  default_prompt: "使用 $ai-hair-studio 审查这个头模的鬓角、发根与后脑，按机位说明依据和建议，先不改模型。"
+  display_name: "AI 三维发型与面部毛发工作坊"
+  short_description: "设计与精修三维人物发型、眉毛与胡须，检查毛流、贴合及表情遮挡"
+  default_prompt: "使用 $ai-hair-studio 审查这个头模的发际、鬓角、眉毛和胡须，对照彩色与灰模说明修改建议，先不改模型。"
